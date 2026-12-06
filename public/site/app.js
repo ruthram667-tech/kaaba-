@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var state = { menu: [], settings: null, zones: [], cart: {}, token: null, user: null, cat: 'all', view: 'cart', otpSent: false, demoOtp: null, orderType: 'DELIVERY' };
+  var state = { menu: [], settings: null, zones: [], cart: {}, token: null, user: null, cat: 'all', diet: 'all', openFolders: {}, view: 'cart', otpSent: false, demoOtp: null, orderType: 'DELIVERY' };
   var inr = function (n) { return '₹' + Math.round(Number(n) * 100) / 100; };
 
   function store(op, key, val) {
@@ -49,27 +49,152 @@
   function allItems() { return state.menu.reduce(function (a, c) { return a.concat(c.items || []); }, []); }
   function findItem(id) { return allItems().filter(function (i) { return i.id === id; })[0]; }
 
+  function renderDietTabs() {
+    var box = $('dietTabs');
+    if (!box) return;
+    box.textContent = '';
+    var items = allItems();
+    var nvCount = items.filter(function (i) { return !i.isVeg; }).length;
+    var vegCount = items.filter(function (i) { return i.isVeg; }).length;
+    var opts = [
+      { id: 'all', label: 'All (' + items.length + ')' },
+      { id: 'nonveg', label: 'Non-Veg (' + nvCount + ')', cls: 'nv' },
+      { id: 'veg', label: 'Veg (' + vegCount + ')', cls: 'veg' }
+    ];
+    opts.forEach(function (o) {
+      box.appendChild(h('button', {
+        type: 'button',
+        class: (o.cls ? o.cls + ' ' : '') + (state.diet === o.id ? 'on' : ''),
+        text: o.label,
+        onclick: function () {
+          state.diet = o.id;
+          if (state.cat !== 'all') {
+            var stillValid = state.menu.some(function (c) {
+              return c.id === state.cat && (c.items || []).some(function (it) {
+                return o.id === 'all' || (o.id === 'veg' ? it.isVeg : !it.isVeg);
+              });
+            });
+            if (!stillValid) state.cat = 'all';
+          }
+          if (o.id === 'nonveg') {
+            state.openFolders['diet:nonveg'] = true;
+            openFirstSubFolder('nonveg');
+          } else if (o.id === 'veg') {
+            state.openFolders['diet:veg'] = true;
+            openFirstSubFolder('veg');
+          }
+          renderDietTabs();
+          renderTabs();
+          renderMenu();
+        }
+      }));
+    });
+  }
+  function openFirstSubFolder(dietKey) {
+    for (var idx = 0; idx < state.menu.length; idx++) {
+      var c = state.menu[idx];
+      var hasMatch = (c.items || []).some(function (it) { return dietKey === 'veg' ? it.isVeg : !it.isVeg; });
+      if (hasMatch) {
+        state.openFolders['sub:' + dietKey + ':' + c.id] = true;
+        break;
+      }
+    }
+  }
   function renderTabs() {
     var tabs = $('tabs'); tabs.textContent = '';
     var mk = function (id, label) {
       tabs.appendChild(h('button', { class: state.cat === id ? 'on' : '', text: label, onclick: function () { state.cat = id; renderTabs(); renderMenu(); } }));
     };
-    mk('all', 'All');
-    state.menu.forEach(function (c) { mk(c.id, c.name); });
+    mk('all', 'All Categories');
+    state.menu.forEach(function (c) {
+      var hasDietItems = (c.items || []).some(function (i) {
+        return state.diet === 'all' || (state.diet === 'veg' ? i.isVeg : !i.isVeg);
+      });
+      if (hasDietItems) mk(c.id, c.name);
+    });
   }
   function renderMenu() {
     var box = $('menuBox'); box.textContent = '';
-    var q = $('search').value.trim().toLowerCase(), veg = $('vegOnly').checked, shown = 0;
-    state.menu.forEach(function (c) {
-      if (state.cat !== 'all' && state.cat !== c.id) return;
-      var items = (c.items || []).filter(function (i) {
-        return (!veg || i.isVeg) && (!q || (i.name + ' ' + (i.description || '')).toLowerCase().indexOf(q) > -1);
-      });
-      if (!items.length) return;
-      box.appendChild(h('h3', { class: 'cat', text: c.name }));
-      items.forEach(function (i) { shown++; box.appendChild(itemCard(i)); });
+    var q = $('search').value.trim().toLowerCase();
+    var forceOpen = Boolean(q) || state.cat !== 'all';
+    var dietGroups = [
+      { key: 'nonveg', label: 'Non-Veg Menu', badge: 'Non-Veg', cls: 'nv', match: function (i) { return !i.isVeg; } },
+      { key: 'veg', label: 'Veg Menu', badge: 'Pure Veg', cls: 'veg', match: function (i) { return i.isVeg; } }
+    ].filter(function (g) {
+      return state.diet === 'all' || state.diet === g.key;
     });
-    if (!shown) box.appendChild(h('p', { class: 'muted', text: 'No dishes found. Try a different search.' }));
+
+    var totalShown = 0;
+    dietGroups.forEach(function (group) {
+      var subFolders = [];
+      var groupTotal = 0;
+      state.menu.forEach(function (c) {
+        if (state.cat !== 'all' && state.cat !== c.id) return;
+        var items = (c.items || []).filter(function (i) {
+          return group.match(i) && (!q || (i.name + ' ' + (i.description || '') + ' ' + c.name).toLowerCase().indexOf(q) > -1);
+        });
+        if (!items.length) return;
+        groupTotal += items.length;
+        totalShown += items.length;
+        subFolders.push({ cat: c, items: items });
+      });
+      if (!subFolders.length) return;
+
+      var dietKey = 'diet:' + group.key;
+      var isDietOpen = forceOpen || state.diet === group.key || Boolean(state.openFolders[dietKey]);
+      var dietBtn = h('button', {
+        type: 'button',
+        class: 's-folder-btn',
+        'aria-expanded': isDietOpen ? 'true' : 'false',
+        onclick: function () {
+          state.openFolders[dietKey] = !isDietOpen;
+          if (!isDietOpen) openFirstSubFolder(group.key);
+          renderMenu();
+        }
+      }, [
+        h('span', { class: 's-folder-title' }, [
+          h('span', { text: isDietOpen ? '📂' : '📁' }),
+          h('strong', { text: group.label }),
+          h('span', { class: 's-badge ' + group.cls, text: group.badge })
+        ]),
+        h('span', { class: 's-folder-meta', text: subFolders.length + ' folders · ' + groupTotal + ' dishes ' + (isDietOpen ? '▾' : '▸') })
+      ]);
+
+      var children = [dietBtn];
+      if (isDietOpen) {
+        var body = h('div', { class: 's-folder-body' });
+        subFolders.forEach(function (sf) {
+          var subKey = 'sub:' + group.key + ':' + sf.cat.id;
+          var isSubOpen = forceOpen || Boolean(state.openFolders[subKey]);
+          var preview = sf.items.slice(0, 3).map(function (it) { return it.name; }).join(', ') + (sf.items.length > 3 ? '…' : '');
+          var subBtn = h('button', {
+            type: 'button',
+            class: 's-sub-btn',
+            'aria-expanded': isSubOpen ? 'true' : 'false',
+            onclick: function () {
+              state.openFolders[subKey] = !isSubOpen;
+              renderMenu();
+            }
+          }, [
+            h('span', { class: 's-sub-title' }, [
+              h('span', { text: isSubOpen ? '📂' : '📁' }),
+              h('strong', { text: sf.cat.name }),
+              h('span', { class: 's-sub-preview', text: preview })
+            ]),
+            h('span', { class: 's-folder-meta', text: sf.items.length + (sf.items.length === 1 ? ' item ' : ' items ') + (isSubOpen ? '▾' : '▸') })
+          ]);
+          var subKids = [subBtn];
+          if (isSubOpen) {
+            subKids.push(h('div', { class: 'menu-grid' }, sf.items.map(itemCard)));
+          }
+          body.appendChild(h('div', { class: 's-sub' + (isSubOpen ? ' open' : '') }, subKids));
+        });
+        children.push(body);
+      }
+      box.appendChild(h('div', { class: 's-folder' + (isDietOpen ? ' open' : '') }, children));
+    });
+
+    if (!totalShown) box.appendChild(h('p', { class: 'muted', text: 'No dishes found. Try a different search or filter.' }));
   }
   function itemCard(i) {
     var q = state.cart[i.id] || 0;
@@ -268,13 +393,15 @@
     $('cartBtn').onclick = function () { openDrawer('cart'); };
     $('dClose').onclick = closeDrawer; $('scrim').onclick = closeDrawer;
     $('userBtn').onclick = function () { if (state.token) logout(); else openDrawer('login'); };
-    $('search').addEventListener('input', renderMenu); $('vegOnly').addEventListener('change', renderMenu);
+    $('search').addEventListener('input', renderMenu);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
 
     api('/api/menu').then(function (r) {
       state.menu = r.categories || []; $('stItems').textContent = String(allItems().length);
       Object.keys(state.cart).forEach(function (id) { if (!findItem(id)) delete state.cart[id]; });
-      updateCount(); renderTabs(); renderMenu();
+      state.openFolders['diet:nonveg'] = true;
+      openFirstSubFolder('nonveg');
+      updateCount(); renderDietTabs(); renderTabs(); renderMenu();
     }).catch(function (e) { $('menuBox').textContent = ''; $('menuBox').appendChild(h('p', { class: 'err', text: 'Could not load the menu: ' + e.message + '. Please call +91 90258 11793 to order.' })); });
 
     api('/api/settings/public').then(function (s) {

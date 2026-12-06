@@ -507,17 +507,39 @@ a {
   font-size: 0.94rem;
 }
 
-.vegtog {
+.diet-tabs {
   display: inline-flex;
   gap: 8px;
-  align-items: center;
-  cursor: pointer;
+  flex-wrap: wrap;
+}
+
+.diet-tabs button {
   padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--cream);
-  font-size: 0.9rem;
-  font-weight: 600;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.diet-tabs button.on {
+  background: var(--lavender);
+  color: #ffffff;
+  border-color: var(--lavender);
+}
+
+.diet-tabs button.nv.on {
+  background: #a8281d;
+  border-color: #a8281d;
+}
+
+.diet-tabs button.veg.on {
+  background: #236e34;
+  border-color: #236e34;
 }
 
 .tabs {
@@ -548,19 +570,125 @@ a {
   border-color: var(--lavender);
 }
 
-.menu {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
-  gap: 18px;
+.menu-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.cat {
-  grid-column: 1 / -1;
-  font-size: 1.75rem;
-  font-weight: 600;
+.s-folder {
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.s-folder-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 15px 18px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+
+.s-folder.open > .s-folder-btn {
   border-bottom: 1px solid var(--line);
-  padding-bottom: 6px;
-  margin: 18px 0 4px;
+}
+
+.s-folder-title,
+.s-sub-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 1.05rem;
+}
+
+.s-folder-title strong {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.3rem;
+}
+
+.s-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.s-badge.nv {
+  background: #fce4e2;
+  color: #a6261b;
+  border: 1px solid #eab1ac;
+}
+
+.s-badge.veg {
+  background: #e1f4e5;
+  color: #1f6b32;
+  border: 1px solid #a2d5ae;
+}
+
+.s-folder-meta {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.s-folder-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.s-sub {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.s-sub-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+
+.s-sub.open > .s-sub-btn {
+  border-bottom: 1px dashed var(--line);
+}
+
+.s-sub-preview {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.menu-grid {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
 }
 
 .item {
@@ -592,6 +720,7 @@ a {
   height: 100%;
   object-fit: cover;
   display: block;
+  image-rendering: -webkit-optimize-contrast;
   transition: transform 0.28s ease;
 }
 

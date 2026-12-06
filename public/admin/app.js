@@ -14,6 +14,7 @@
     coupons: [],
     settings: null,
     knownOrderIds: new Set(),
+    openFolders: new Set(),
     pollTimer: null,
   };
 
@@ -46,6 +47,8 @@
     categoriesList: document.getElementById('categories-list'),
     menuItemsList: document.getElementById('menu-items-list'),
     menuSearch: document.getElementById('menu-search'),
+    expandAllFoldersBtn: document.getElementById('expand-all-folders-btn'),
+    collapseAllFoldersBtn: document.getElementById('collapse-all-folders-btn'),
     newCategoryBtn: document.getElementById('new-category-btn'),
     newDishBtn: document.getElementById('new-dish-btn'),
     zonesTableBody: document.getElementById('zones-table-body'),
@@ -385,6 +388,49 @@
     els.setDefaultFee.value = state.settings.defaultDeliveryFee;
   }
 
+  function renderDishCard(item) {
+    return `
+      <div class="dish-card">
+        ${
+          item.imageUrl
+            ? `<img class="dish-thumb" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />`
+            : `<div class="dish-thumb" style="display:flex;align-items:center;justify-content:center;color:#765c53;font-size:0.8rem;">No Photo</div>`
+        }
+        <div class="dish-body">
+          <div class="dish-title-row">
+            <span>${escapeHtml(item.name)}</span>
+            <span>${formatINR(item.price)}</span>
+          </div>
+          <div class="muted">${escapeHtml(item.category?.name || '')} &middot; ${item.isVeg ? 'VEG' : 'NON-VEG'}</div>
+          <div class="muted">${escapeHtml(item.description || '')}</div>
+          <div>
+            <span class="badge ${item.isAvailable ? 'badge-success' : 'badge-danger'}">
+              ${item.isAvailable ? 'Available' : 'Sold Out'}
+            </span>
+          </div>
+          <div class="dish-actions">
+            <button class="btn btn-outline btn-sm" data-dish-toggle="${escapeHtml(item.id)}">
+              ${item.isAvailable ? 'Mark Sold Out' : 'Mark Available'}
+            </button>
+            <button class="btn btn-gold btn-sm" data-dish-edit="${escapeHtml(item.id)}">Edit</button>
+            <button class="btn btn-danger btn-sm" data-dish-del="${escapeHtml(item.id)}">Del</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function groupDishesByCategory(items) {
+    const map = new Map();
+    const sortedCats = [...state.categories].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    sortedCats.forEach((cat) => map.set(cat.name, []));
+    items.forEach((item) => {
+      const catName = item.category?.name || 'Other Dishes';
+      if (!map.has(catName)) map.set(catName, []);
+      map.get(catName).push(item);
+    });
+    return [...map.entries()].filter(([, list]) => list.length > 0);
+  }
+
   function renderMenu() {
     els.categoriesList.innerHTML =
       state.categories
@@ -408,43 +454,79 @@
       ? state.menuItems.filter(
           (m) =>
             m.name.toLowerCase().includes(query) ||
-            (m.category?.name || '').toLowerCase().includes(query)
+            (m.category?.name || '').toLowerCase().includes(query) ||
+            (m.isVeg ? 'veg' : 'non veg non-veg').includes(query)
         )
       : state.menuItems;
 
-    els.menuItemsList.innerHTML =
-      filtered
-        .map(
-          (item) => `
-      <div class="dish-card">
-        ${
-          item.imageUrl
-            ? `<img class="dish-thumb" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" />`
-            : `<div class="dish-thumb" style="display:flex;align-items:center;justify-content:center;color:#765c53;font-size:0.8rem;">No Photo</div>`
-        }
-        <div class="dish-body">
-          <div class="dish-title-row">
-            <span>${escapeHtml(item.name)}</span>
-            <span>${formatINR(item.price)}</span>
-          </div>
-          <div class="muted">${escapeHtml(item.category?.name || '')} &middot; ${item.isVeg ? 'VEG' : 'NON-VEG'}</div>
-          <div class="muted">${escapeHtml(item.description || '')}</div>
-          <div>
-            <span class="badge ${item.isAvailable ? 'badge-success' : 'badge-danger'}">
-              ${item.isAvailable ? 'Available' : 'Sold Out'}
-            </span>
-          </div>
-          <div class="dish-actions">
-            <button class="btn btn-outline btn-sm" data-dish-toggle="${escapeHtml(item.id)}">
-              ${item.isAvailable ? 'Mark Sold Out' : 'Mark Available'}
+    const dietGroups = [
+      {
+        key: 'nonveg',
+        title: 'Non-Veg Menu',
+        badgeClass: 'nv',
+        badgeText: 'Non-Veg',
+        items: filtered.filter((m) => !m.isVeg),
+      },
+      {
+        key: 'veg',
+        title: 'Veg Menu',
+        badgeClass: 'veg',
+        badgeText: 'Pure Veg',
+        items: filtered.filter((m) => m.isVeg),
+      },
+    ].filter((g) => g.items.length > 0);
+
+    if (!dietGroups.length) {
+      els.menuItemsList.innerHTML = '<p class="muted">No dishes match your search</p>';
+      return;
+    }
+
+    els.menuItemsList.innerHTML = dietGroups
+      .map((group) => {
+        const subFolders = groupDishesByCategory(group.items);
+        const isDietOpen = Boolean(query) || state.openFolders.has(`diet:${group.key}`);
+        const subHtml = isDietOpen
+          ? subFolders
+              .map(([catName, list]) => {
+                const subKey = `sub:${group.key}:${catName}`;
+                const isSubOpen = Boolean(query) || state.openFolders.has(subKey);
+                const preview = list.slice(0, 3).map((d) => d.name).join(', ') + (list.length > 3 ? '…' : '');
+                return `
+                  <div class="sub-folder ${isSubOpen ? 'is-open' : ''}">
+                    <button type="button" class="sub-folder-btn" data-folder-toggle="${escapeHtml(subKey)}">
+                      <div class="folder-title-wrap">
+                        <span>${isSubOpen ? '📂' : '📁'}</span>
+                        <strong>${escapeHtml(group.badgeText)} &middot; ${escapeHtml(catName)}</strong>
+                        <span class="sub-folder-preview">${escapeHtml(preview)}</span>
+                      </div>
+                      <div class="folder-meta">
+                        <span>${list.length} ${list.length === 1 ? 'dish' : 'dishes'}</span>
+                        <span>${isSubOpen ? '▾' : '▸'}</span>
+                      </div>
+                    </button>
+                    ${isSubOpen ? `<div class="sub-folder-dishes dish-grid">${list.map(renderDishCard).join('')}</div>` : ''}
+                  </div>`;
+              })
+              .join('')
+          : '';
+
+        return `
+          <div class="diet-folder ${isDietOpen ? 'is-open' : ''}">
+            <button type="button" class="diet-folder-btn" data-folder-toggle="diet:${escapeHtml(group.key)}">
+              <div class="folder-title-wrap">
+                <span>${isDietOpen ? '📂' : '📁'}</span>
+                <strong>${escapeHtml(group.title)}</strong>
+                <span class="diet-pill ${group.badgeClass}">${escapeHtml(group.badgeText)}</span>
+              </div>
+              <div class="folder-meta">
+                <span>${subFolders.length} ${subFolders.length === 1 ? 'folder' : 'folders'} &middot; ${group.items.length} dishes</span>
+                <span>${isDietOpen ? '▾' : '▸'}</span>
+              </div>
             </button>
-            <button class="btn btn-gold btn-sm" data-dish-edit="${escapeHtml(item.id)}">Edit</button>
-            <button class="btn btn-danger btn-sm" data-dish-del="${escapeHtml(item.id)}">Del</button>
-          </div>
-        </div>
-      </div>`
-        )
-        .join('') || '<p class="muted">No dishes match your search</p>';
+            ${isDietOpen ? `<div class="folder-body">${subHtml}</div>` : ''}
+          </div>`;
+      })
+      .join('');
   }
 
   async function loadMenu() {
@@ -817,10 +899,32 @@
   });
 
   els.menuSearch.addEventListener('input', renderMenu);
+  els.expandAllFoldersBtn.addEventListener('click', () => {
+    ['nonveg', 'veg'].forEach((dietKey) => {
+      state.openFolders.add(`diet:${dietKey}`);
+      const items = state.menuItems.filter((m) => (dietKey === 'veg' ? m.isVeg : !m.isVeg));
+      groupDishesByCategory(items).forEach(([catName]) => {
+        state.openFolders.add(`sub:${dietKey}:${catName}`);
+      });
+    });
+    renderMenu();
+  });
+  els.collapseAllFoldersBtn.addEventListener('click', () => {
+    state.openFolders.clear();
+    renderMenu();
+  });
   els.newCategoryBtn.addEventListener('click', () => showCategoryModal());
   els.newDishBtn.addEventListener('click', () => showDishModal());
 
   document.getElementById('tab-menu').addEventListener('click', async (e) => {
+    const folderToggle = e.target.closest('[data-folder-toggle]');
+    if (folderToggle) {
+      const key = folderToggle.dataset.folderToggle;
+      if (state.openFolders.has(key)) state.openFolders.delete(key);
+      else state.openFolders.add(key);
+      renderMenu();
+      return;
+    }
     const catEdit = e.target.closest('[data-cat-edit]');
     if (catEdit) {
       const cat = state.categories.find((c) => c.id === catEdit.dataset.catEdit);

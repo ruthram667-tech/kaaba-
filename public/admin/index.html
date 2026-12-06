@@ -141,10 +141,14 @@
 
           <div class="card">
             <div class="panel-header compact">
-              <h3>Dishes</h3>
-              <input type="search" id="menu-search" placeholder="Search dishes..." />
+              <h3>Menu Folders (Veg &amp; Non-Veg)</h3>
+              <div class="row-actions">
+                <input type="search" id="menu-search" placeholder="Search dishes..." />
+                <button id="expand-all-folders-btn" type="button" class="btn btn-outline btn-sm">Expand All</button>
+                <button id="collapse-all-folders-btn" type="button" class="btn btn-outline btn-sm">Collapse All</button>
+              </div>
             </div>
-            <div id="menu-items-list" class="dish-grid"></div>
+            <div id="menu-items-list" class="folder-tree"></div>
           </div>
         </div>
       </section>

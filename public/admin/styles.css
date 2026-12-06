@@ -520,9 +520,133 @@ textarea:focus {
 
 .dish-thumb {
   width: 100%;
-  height: 130px;
+  height: 145px;
   object-fit: cover;
   background: #eadbc7;
+  image-rendering: -webkit-optimize-contrast;
+}
+
+.folder-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diet-folder {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--white);
+  overflow: hidden;
+}
+
+.diet-folder-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #f9f2e8;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+}
+
+.diet-folder.is-open > .diet-folder-btn {
+  border-bottom-color: var(--border);
+}
+
+.diet-folder-btn:hover {
+  background: #f3e7d7;
+}
+
+.folder-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.diet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.diet-pill.nv {
+  background: #fce7e5;
+  color: #a6261b;
+  border: 1px solid #efb7b2;
+}
+
+.diet-pill.veg {
+  background: #e3f5e7;
+  color: #1f6b32;
+  border: 1px solid #a8d9b3;
+}
+
+.folder-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.folder-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sub-folder {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fdf9f4;
+  overflow: hidden;
+}
+
+.sub-folder-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+}
+
+.sub-folder-btn:hover {
+  background: rgba(125, 28, 28, 0.04);
+}
+
+.sub-folder.is-open > .sub-folder-btn {
+  border-bottom: 1px dashed var(--border);
+}
+
+.sub-folder-preview {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.sub-folder-dishes {
+  padding: 12px;
 }
 
 .dish-body {
