@@ -159,3 +159,195 @@ test('POST /api/payments/razorpay/webhook verifies HMAC signature and marks orde
     prisma.order.update = origOrderUpdate;
   }
 });
+
+test('POST /api/orders creates COD order using DB prices, PATCH status enforces transitions, and GET bill renders HTML', async () => {
+  const userId = '44444444-4444-4444-8444-444444444444';
+  const adminId = '55555555-5555-4555-8555-555555555555';
+  const addressId = '66666666-6666-4666-8666-666666666666';
+  const zoneId = '77777777-7777-4777-8777-777777777777';
+  const itemId = '88888888-8888-4888-8888-888888888888';
+  const orderId = '99999999-9999-4999-8999-999999999999';
+
+  const orig = {
+    userFind: prisma.user.findUnique,
+    adminFind: prisma.admin.findUnique,
+    settingFindMany: prisma.setting.findMany,
+    addressFind: prisma.address.findUnique,
+    zoneFind: prisma.deliveryZone.findUnique,
+    menuFindMany: prisma.menuItem.findMany,
+    tx: prisma.$transaction,
+    orderFind: prisma.order.findUnique,
+    orderUpdate: prisma.order.update,
+  };
+
+  const createdOrder = {
+    id: orderId,
+    orderNumber: 'KB-20261206-001',
+    userId,
+    addressId,
+    deliveryZoneId: zoneId,
+    status: 'NEW',
+    orderType: 'DELIVERY',
+    subtotal: 440,
+    deliveryFee: 20,
+    discount: 0,
+    total: 460,
+    couponCode: null,
+    paymentMethod: 'COD',
+    paymentStatus: 'PENDING',
+    addressSnapshot: {
+      line1: '12 Main Rd',
+      landmark: 'Near Jio Smart Point',
+      area: 'Batlagundu Town',
+      pincode: '624202',
+    },
+    notes: 'Extra raita',
+    createdAt: new Date('2026-12-06T12:00:00Z'),
+    user: { id: userId, name: 'Arun', phone: '+919876543210' },
+    address: null,
+    deliveryZone: { id: zoneId, areaName: 'Batlagundu Town' },
+    items: [
+      {
+        id: 'oi-1',
+        menuItemId: itemId,
+        nameSnapshot: 'KaaBa Special Chicken Dum Biryani',
+        priceSnapshot: 220,
+        qty: 2,
+      },
+    ],
+  };
+
+  prisma.user.findUnique = async () => ({ id: userId, name: 'Arun', phone: '+919876543210' });
+  prisma.admin.findUnique = async () => ({ id: adminId, name: 'Owner', phone: '+919025811793', role: 'OWNER' });
+  prisma.setting.findMany = async () => [
+    { key: 'isShopOpen', value: 'true' },
+    { key: 'acceptingOrders', value: 'true' },
+    { key: 'openTime', value: '12:00' },
+    { key: 'closeTime', value: '23:00' },
+    { key: 'defaultDeliveryFee', value: '30' },
+  ];
+  prisma.address.findUnique = async () => ({
+    id: addressId,
+    userId,
+    line1: '12 Main Rd',
+    landmark: 'Near Jio Smart Point',
+    area: 'Batlagundu Town',
+    pincode: '624202',
+  });
+  prisma.deliveryZone.findUnique = async () => ({
+    id: zoneId,
+    areaName: 'Batlagundu Town',
+    deliveryFee: 20,
+    minOrder: 150,
+    isActive: true,
+  });
+  prisma.menuItem.findMany = async () => [
+    {
+      id: itemId,
+      name: 'KaaBa Special Chicken Dum Biryani',
+      price: 220,
+      isAvailable: true,
+    },
+  ];
+  prisma.$transaction = async (fn) => {
+    let savedData = null;
+    const mockTx = {
+      order: {
+        findFirst: async () => null,
+        create: async ({ data }) => {
+          savedData = data;
+          return {
+            ...createdOrder,
+            orderNumber: data.orderNumber,
+            subtotal: data.subtotal,
+            deliveryFee: data.deliveryFee,
+            discount: data.discount,
+            total: data.total,
+            items: data.items.create,
+          };
+        },
+      },
+    };
+    const res = await fn(mockTx);
+    assert.match(savedData.orderNumber, /^KB-\d{8}-001$/);
+    assert.equal(savedData.subtotal, 440);
+    assert.equal(savedData.deliveryFee, 20);
+    assert.equal(savedData.total, 460);
+    return res;
+  };
+  prisma.order.findUnique = async () => createdOrder;
+  prisma.order.update = async ({ data }) => ({ ...createdOrder, ...data });
+
+  try {
+    // 1. Unauthenticated order blocked
+    const unauthRes = await request(app)
+      .post('/api/orders')
+      .send({
+        orderType: 'DELIVERY',
+        paymentMethod: 'COD',
+        addressId,
+        items: [{ menuItemId: itemId, qty: 2 }],
+      });
+    assert.equal(unauthRes.status, 401);
+
+    // 2. Authenticated COD order ignores tampered frontend price
+    const customerToken = jwt.sign(
+      { sub: userId, phone: '+919876543210', tokenType: 'customer' },
+      env.jwtSecret
+    );
+    const orderRes = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${customerToken}`)
+      .send({
+        orderType: 'DELIVERY',
+        paymentMethod: 'COD',
+        addressId,
+        deliveryZoneId: zoneId,
+        notes: 'Extra raita',
+        items: [{ menuItemId: itemId, qty: 2, price: 1 }], // frontend tries price: 1
+      });
+    assert.equal(orderRes.status, 201);
+    assert.equal(orderRes.body.order.subtotal, 440);
+    assert.equal(orderRes.body.order.total, 460);
+    assert.equal(orderRes.body.order.status, 'NEW');
+    assert.equal(orderRes.body.order.paymentStatus, 'PENDING');
+
+    // 3. Admin status transition: invalid NEW -> DELIVERED blocked, valid NEW -> ACCEPTED passes
+    const adminToken = jwt.sign(
+      { sub: adminId, role: 'OWNER', tokenType: 'admin' },
+      env.jwtAdminSecret
+    );
+    const badStatusRes = await request(app)
+      .patch(`/api/admin/orders/${orderId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'DELIVERED' });
+    assert.equal(badStatusRes.status, 400);
+    assert.equal(badStatusRes.body.error.code, 'INVALID_STATUS_TRANSITION');
+
+    const okStatusRes = await request(app)
+      .patch(`/api/admin/orders/${orderId}/status`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'ACCEPTED' });
+    assert.equal(okStatusRes.status, 200);
+    assert.equal(okStatusRes.body.order.status, 'ACCEPTED');
+
+    // 4. Printable bill HTML
+    const billRes = await request(app)
+      .get(`/api/admin/orders/${orderId}/bill`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    assert.equal(billRes.status, 200);
+    assert.match(billRes.headers['content-type'], /text\/html/);
+    assert.match(billRes.text, /KaaBa Family Restaurant/);
+    assert.match(billRes.text, /KITCHEN ORDER TICKET \(KOT\)/);
+  } finally {
+    prisma.user.findUnique = orig.userFind;
+    prisma.admin.findUnique = orig.adminFind;
+    prisma.setting.findMany = orig.settingFindMany;
+    prisma.address.findUnique = orig.addressFind;
+    prisma.deliveryZone.findUnique = orig.zoneFind;
+    prisma.menuItem.findMany = orig.menuFindMany;
+    prisma.$transaction = orig.tx;
+    prisma.order.findUnique = orig.orderFind;
+    prisma.order.update = orig.orderUpdate;
+  }
+});
