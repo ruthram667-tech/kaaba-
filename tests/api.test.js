@@ -44,6 +44,12 @@ test('GET /api/docs/, /api/docs.json, /admin, and 404 JSON handler work cleanly'
   assert.equal(dishImgRes.status, 200);
   assert.match(dishImgRes.headers['content-type'], /image\/jpeg/i);
 
+  for (const svc of ['dine-in', 'delivery', 'catering']) {
+    const svcRes = await request(app).get(`/site/images/services/${svc}.jpg`);
+    assert.equal(svcRes.status, 200);
+    assert.match(svcRes.headers['content-type'], /image\/jpeg/i);
+  }
+
   const siteJsRes = await request(app).get('/site/app.js');
   assert.equal(siteJsRes.status, 200);
 
