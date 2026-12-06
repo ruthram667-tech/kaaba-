@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { getISTParts } = require('../utils/time');
+const { CATALOG_CATEGORIES, CATALOG_DISHES } = require('./catalogData');
 
 function makeError(code, message) {
   const err = new Error(message);
@@ -113,180 +114,29 @@ function createInitialStore() {
   const now = new Date();
   const { compactDate } = getISTParts(now);
 
-  const catIds = {
-    biryani: '10000000-0000-4000-8000-000000000001',
-    starters: '10000000-0000-4000-8000-000000000002',
-    parotta: '10000000-0000-4000-8000-000000000003',
-    meals: '10000000-0000-4000-8000-000000000004',
-    seafood: '10000000-0000-4000-8000-000000000005',
-  };
+  const categories = CATALOG_CATEGORIES.map((cat) => ({
+    id: cat.id,
+    name: cat.name,
+    sortOrder: cat.sortOrder,
+    createdAt: now,
+    updatedAt: now,
+  }));
 
-  const categories = [
-    { id: catIds.biryani, name: 'Biryani', sortOrder: 1, createdAt: now, updatedAt: now },
-    { id: catIds.starters, name: 'Starters', sortOrder: 2, createdAt: now, updatedAt: now },
-    { id: catIds.parotta, name: 'Parotta and Gravy', sortOrder: 3, createdAt: now, updatedAt: now },
-    { id: catIds.meals, name: 'Meals', sortOrder: 4, createdAt: now, updatedAt: now },
-    { id: catIds.seafood, name: 'Seafood', sortOrder: 5, createdAt: now, updatedAt: now },
-  ];
+  const menuItems = CATALOG_DISHES.map((dish) => ({
+    id: dish.id,
+    categoryId: dish.categoryId,
+    name: dish.name,
+    description: dish.description,
+    price: dish.price,
+    imageUrl: dish.imageUrl,
+    isVeg: dish.isVeg,
+    isAvailable: true,
+    sortOrder: dish.sortOrder,
+    createdAt: now,
+    updatedAt: now,
+  }));
 
-  const menuItems = [
-    {
-      id: '20000000-0000-4000-8000-000000000001',
-      categoryId: catIds.biryani,
-      name: 'KaaBa Special Chicken Dum Biryani',
-      description: 'Slow-cooked seeraga samba biryani served with raita and brinjal gravy.',
-      price: 220,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 1,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000002',
-      categoryId: catIds.biryani,
-      name: 'Mutton Dum Biryani',
-      description: 'Tender Batlagundu-style spiced mutton layered with fragrant biryani rice.',
-      price: 310,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 2,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000003',
-      categoryId: catIds.biryani,
-      name: 'Mushroom & Paneer Veg Biryani',
-      description: 'Aromatic vegetable dum biryani with roasted cashews and ghee.',
-      price: 170,
-      imageUrl: null,
-      isVeg: true,
-      isAvailable: true,
-      sortOrder: 3,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000004',
-      categoryId: catIds.starters,
-      name: 'Chicken 65 (Boneless)',
-      description: 'Crispy South Indian deep-fried boneless chicken tossed with curry leaves.',
-      price: 190,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 1,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000005',
-      categoryId: catIds.starters,
-      name: 'Pepper Chicken Fry',
-      description: 'Nattu-style freshly cracked black pepper chicken roast.',
-      price: 210,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 2,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000006',
-      categoryId: catIds.starters,
-      name: 'Gobi 65',
-      description: 'Crispy spiced cauliflower florets fried with garlic and curry leaves.',
-      price: 130,
-      imageUrl: null,
-      isVeg: true,
-      isAvailable: true,
-      sortOrder: 3,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000007',
-      categoryId: catIds.parotta,
-      name: 'Madurai Bun Parotta (2 Pcs) with Salna',
-      description: 'Flaky, soft layered bun parotta paired with spicy salna.',
-      price: 80,
-      imageUrl: null,
-      isVeg: true,
-      isAvailable: true,
-      sortOrder: 1,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000008',
-      categoryId: catIds.parotta,
-      name: 'Chicken Kothu Parotta',
-      description: 'Minced parotta griddled on iron tawa with eggs, chicken, onions and salna.',
-      price: 175,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 2,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000009',
-      categoryId: catIds.parotta,
-      name: 'Chettinad Chicken Gravy',
-      description: 'Rich roasted coconut and spice gravy cooked the traditional Chettinad way.',
-      price: 200,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 3,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000010',
-      categoryId: catIds.meals,
-      name: 'South Indian Non-Veg Meals',
-      description: 'Steamed rice, chicken kulambu, mutton chukka, rasam, curd, poriyal and appalam.',
-      price: 210,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 1,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000011',
-      categoryId: catIds.seafood,
-      name: 'Nethili Fish Fry',
-      description: 'Crispy golden anchovies marinated in chilli, turmeric and lemon.',
-      price: 185,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 1,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: '20000000-0000-4000-8000-000000000012',
-      categoryId: catIds.seafood,
-      name: 'Vanjaram (Seer Fish) Tawa Fry',
-      description: 'Fresh seer fish slice pan-seared with KaaBa signature masala.',
-      price: 290,
-      imageUrl: null,
-      isVeg: false,
-      isAvailable: true,
-      sortOrder: 2,
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
+  const dishBySlug = new Map(CATALOG_DISHES.map((d) => [d.slug, d]));
 
   const deliveryZones = [
     {
@@ -384,6 +234,11 @@ function createInitialStore() {
   const order1Id = '80000000-0000-4000-8000-000000000001';
   const order2Id = '80000000-0000-4000-8000-000000000002';
 
+  const chickenBiryani = dishBySlug.get('chicken-biryani');
+  const chilliChicken = dishBySlug.get('chilli-chicken');
+  const parotta = dishBySlug.get('parotta');
+  const chickenGravy = dishBySlug.get('chicken-gravy');
+
   const orders = [
     {
       id: order1Id,
@@ -393,10 +248,10 @@ function createInitialStore() {
       deliveryZoneId: deliveryZones[1].id,
       status: 'NEW',
       orderType: 'DELIVERY',
-      subtotal: 630,
+      subtotal: chickenBiryani.price * 2 + chilliChicken.price,
       deliveryFee: 20,
       discount: 0,
-      total: 650,
+      total: chickenBiryani.price * 2 + chilliChicken.price + 20,
       couponCode: null,
       paymentMethod: 'COD',
       paymentStatus: 'PENDING',
@@ -420,10 +275,10 @@ function createInitialStore() {
       deliveryZoneId: null,
       status: 'PREPARING',
       orderType: 'PICKUP',
-      subtotal: 280,
+      subtotal: parotta.price + chickenGravy.price,
       deliveryFee: 0,
       discount: 0,
-      total: 280,
+      total: parotta.price + chickenGravy.price,
       couponCode: null,
       paymentMethod: 'COD',
       paymentStatus: 'PENDING',
@@ -440,33 +295,33 @@ function createInitialStore() {
     {
       id: '90000000-0000-4000-8000-000000000001',
       orderId: order1Id,
-      menuItemId: menuItems[0].id,
-      nameSnapshot: menuItems[0].name,
-      priceSnapshot: menuItems[0].price,
+      menuItemId: chickenBiryani.id,
+      nameSnapshot: chickenBiryani.name,
+      priceSnapshot: chickenBiryani.price,
       qty: 2,
     },
     {
       id: '90000000-0000-4000-8000-000000000002',
       orderId: order1Id,
-      menuItemId: menuItems[3].id,
-      nameSnapshot: menuItems[3].name,
-      priceSnapshot: menuItems[3].price,
+      menuItemId: chilliChicken.id,
+      nameSnapshot: chilliChicken.name,
+      priceSnapshot: chilliChicken.price,
       qty: 1,
     },
     {
       id: '90000000-0000-4000-8000-000000000003',
       orderId: order2Id,
-      menuItemId: menuItems[6].id,
-      nameSnapshot: menuItems[6].name,
-      priceSnapshot: menuItems[6].price,
+      menuItemId: parotta.id,
+      nameSnapshot: parotta.name,
+      priceSnapshot: parotta.price,
       qty: 1,
     },
     {
       id: '90000000-0000-4000-8000-000000000004',
       orderId: order2Id,
-      menuItemId: menuItems[8].id,
-      nameSnapshot: menuItems[8].name,
-      priceSnapshot: menuItems[8].price,
+      menuItemId: chickenGravy.id,
+      nameSnapshot: chickenGravy.name,
+      priceSnapshot: chickenGravy.price,
       qty: 1,
     },
   ];

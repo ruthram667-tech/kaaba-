@@ -40,6 +40,10 @@ test('GET /api/docs/, /api/docs.json, /admin, and 404 JSON handler work cleanly'
   const siteHeroImgRes = await request(app).get('/site/hero-feast.jpg');
   assert.equal(siteHeroImgRes.status, 200);
 
+  const dishImgRes = await request(app).get('/site/images/dishes/chicken-biryani.jpg');
+  assert.equal(dishImgRes.status, 200);
+  assert.match(dishImgRes.headers['content-type'], /image\/jpeg/i);
+
   const siteJsRes = await request(app).get('/site/app.js');
   assert.equal(siteJsRes.status, 200);
 
@@ -432,7 +436,12 @@ test('Vercel entrypoint api/index.js runs full end-to-end demo in production wit
       const menuRes = await request(app).get('/api/menu');
       assert.equal(menuRes.status, 200);
       assert.equal(menuRes.body.categories.length, 5);
-      const firstDish = menuRes.body.categories[0].items[0];
+      const allDishes = menuRes.body.categories.flatMap((c) => c.items || []);
+      assert.equal(allDishes.length, 28);
+      for (const dish of allDishes) {
+        assert.ok(dish.imageUrl.startsWith('/site/images/dishes/') && dish.imageUrl.endsWith('.jpg'));
+      }
+      const firstDish = allDishes[0];
       assert.ok(firstDish.id);
 
       const zonesRes = await request(app).get('/api/delivery-zones');
@@ -502,6 +511,20 @@ test('Vercel entrypoint api/index.js runs full end-to-end demo in production wit
         .set('Authorization', 'Bearer ' + adminToken);
       assert.equal(billRes.status, 200);
       assert.match(billRes.text, /KaaBa Family Restaurant/);
+
+      const addDishRes = await request(app)
+        .post('/api/admin/menu-items')
+        .set('Authorization', 'Bearer ' + adminToken)
+        .send({
+          categoryId: menuRes.body.categories[0].id,
+          name: 'Special Chef Biryani',
+          description: 'Weekend special dum biryani.',
+          price: 250,
+          imageUrl: '/site/images/dishes/chicken-biryani.jpg',
+          isVeg: false,
+        });
+      assert.equal(addDishRes.status, 201);
+      assert.equal(addDishRes.body.menuItem.imageUrl, '/site/images/dishes/chicken-biryani.jpg');
     })().catch((e) => { console.error(e); process.exit(1); });
   `;
 

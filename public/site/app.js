@@ -80,13 +80,29 @@
           h('button', { 'aria-label': 'Add one ' + i.name, text: '+', onclick: function () { setQty(i.id, q + 1); } })
         ])
       : h('button', { class: 'add', text: 'Add', onclick: function () { setQty(i.id, 1); } });
+    var media = i.imageUrl
+      ? h('div', { class: 'item-media' }, [
+          h('img', {
+            class: 'item-img',
+            src: i.imageUrl,
+            alt: i.name,
+            loading: 'lazy',
+            onerror: function () {
+              if (this.parentElement) this.parentElement.hidden = true;
+            }
+          })
+        ])
+      : null;
     return h('div', { class: 'item' }, [
-      h('div', {}, [
+      media,
+      h('div', { class: 'item-body' }, [
         h('h4', {}, [h('span', { class: 'dot' + (i.isVeg ? '' : ' nv'), title: i.isVeg ? 'Veg' : 'Non-veg' }), i.name]),
         h('p', { text: i.description || '' }),
-        h('span', { class: 'price', text: inr(i.price) })
-      ]),
-      ctl
+        h('div', { class: 'item-foot' }, [
+          h('span', { class: 'price', text: inr(i.price) }),
+          ctl
+        ])
+      ])
     ]);
   }
   function setQty(id, q) {

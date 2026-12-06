@@ -21,18 +21,34 @@ const categoryBodySchema = z.object({
   sortOrder: z.number().int().min(0).max(10000).optional().default(0),
 });
 
+const imageUrlSchema = z
+  .union([
+    z.null(),
+    z.string().trim().transform((val) => (val === '' ? null : val)),
+  ])
+  .optional()
+  .refine(
+    (val) => {
+      if (val === undefined || val === null) return true;
+      if (val.startsWith('/') && !val.startsWith('//')) {
+        return /^\/[A-Za-z0-9\-._~/]+$/.test(val);
+      }
+      try {
+        const parsed = new URL(val);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'imageUrl must be a valid URL or relative path starting with /' }
+  );
+
 const menuItemBodySchema = z.object({
   categoryId: z.string().uuid('Invalid categoryId'),
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(500).optional().default(''),
   price: z.number().positive('Price must be greater than 0').max(100000),
-  imageUrl: z
-    .string()
-    .trim()
-    .url('imageUrl must be a valid URL')
-    .optional()
-    .nullable()
-    .or(z.literal('').transform(() => null)),
+  imageUrl: imageUrlSchema,
   isVeg: z.boolean().optional().default(false),
   isAvailable: z.boolean().optional().default(true),
   sortOrder: z.number().int().min(0).max(10000).optional().default(0),

@@ -2,122 +2,9 @@ require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
 const { normalizePhone } = require('../src/utils/phone');
+const { CATALOG_CATEGORIES, CATALOG_DISHES } = require('../src/config/catalogData');
 
-const CATEGORIES = [
-  { name: 'Biryani', sortOrder: 1 },
-  { name: 'Starters', sortOrder: 2 },
-  { name: 'Parotta and Gravy', sortOrder: 3 },
-  { name: 'Meals', sortOrder: 4 },
-  { name: 'Seafood', sortOrder: 5 },
-];
-
-const DISHES = [
-  // Biryani (3)
-  {
-    category: 'Biryani',
-    name: 'KaaBa Special Chicken Dum Biryani',
-    description: 'Slow-cooked seeraga samba basmati biryani served with raita and brinjal gravy.',
-    price: 220,
-    isVeg: false,
-    sortOrder: 1,
-  },
-  {
-    category: 'Biryani',
-    name: 'Mutton Dum Biryani',
-    description: 'Tender Batlagundu-style spiced mutton layered with fragrant biryani rice.',
-    price: 310,
-    isVeg: false,
-    sortOrder: 2,
-  },
-  {
-    category: 'Biryani',
-    name: 'Mushroom & Paneer Veg Biryani',
-    description: 'Aromatic vegetable dum biryani with roasted cashews and ghee.',
-    price: 170,
-    isVeg: true,
-    sortOrder: 3,
-  },
-
-  // Starters (3)
-  {
-    category: 'Starters',
-    name: 'Chicken 65 (Boneless)',
-    description: 'Crispy South Indian deep-fried boneless chicken tossed with curry leaves.',
-    price: 190,
-    isVeg: false,
-    sortOrder: 1,
-  },
-  {
-    category: 'Starters',
-    name: 'Pepper Chicken Fry',
-    description: 'Nattu-style freshly cracked black pepper chicken roast.',
-    price: 210,
-    isVeg: false,
-    sortOrder: 2,
-  },
-  {
-    category: 'Starters',
-    name: 'Gobi 65',
-    description: 'Crispy spiced cauliflower florets fried with garlic and curry leaves.',
-    price: 130,
-    isVeg: true,
-    sortOrder: 3,
-  },
-
-  // Parotta and Gravy (3)
-  {
-    category: 'Parotta and Gravy',
-    name: 'Madurai Bun Parotta (2 Pcs) with Salna',
-    description: 'Flaky, soft layered bun parotta paired with spicy chicken/veg salna.',
-    price: 80,
-    isVeg: true,
-    sortOrder: 1,
-  },
-  {
-    category: 'Parotta and Gravy',
-    name: 'Chicken Kothu Parotta',
-    description: 'Minced parotta griddled on iron tawa with eggs, chicken, onions and salna.',
-    price: 175,
-    isVeg: false,
-    sortOrder: 2,
-  },
-  {
-    category: 'Parotta and Gravy',
-    name: 'Chettinad Chicken Gravy',
-    description: 'Rich roasted coconut and spice gravy cooked the traditional Chettinad way.',
-    price: 200,
-    isVeg: false,
-    sortOrder: 3,
-  },
-
-  // Meals (1)
-  {
-    category: 'Meals',
-    name: 'South Indian Non-Veg Meals',
-    description: 'Steamed rice, chicken kulambu, mutton chukka, rasam, curd, poriyal and appalam.',
-    price: 210,
-    isVeg: false,
-    sortOrder: 1,
-  },
-
-  // Seafood (2)
-  {
-    category: 'Seafood',
-    name: 'Nethili Fish Fry',
-    description: 'Crispy golden anchovies marinated in chilli, turmeric and lemon.',
-    price: 185,
-    isVeg: false,
-    sortOrder: 1,
-  },
-  {
-    category: 'Seafood',
-    name: 'Vanjaram (Seer Fish) Tawa Fry',
-    description: 'Fresh seer fish slice pan-seared with KaaBa signature masala.',
-    price: 290,
-    isVeg: false,
-    sortOrder: 2,
-  },
-];
+const CATEGORIES = CATALOG_CATEGORIES.map(({ name, sortOrder }) => ({ name, sortOrder }));
 
 const DELIVERY_ZONES = [
   { areaName: 'Kanavaipatti', deliveryFee: 15, minOrder: 100, isActive: true },
@@ -147,8 +34,8 @@ async function main() {
     categoryMap.set(cat.name, saved.id);
   }
 
-  // 2. 12 Sample Dishes
-  for (const dish of DISHES) {
+  // 2. 28 Dishes with Original Photos
+  for (const dish of CATALOG_DISHES) {
     const categoryId = categoryMap.get(dish.category);
     await prisma.menuItem.upsert({
       where: {
@@ -157,12 +44,15 @@ async function main() {
           name: dish.name,
         },
       },
-      update: {},
+      update: {
+        imageUrl: dish.imageUrl,
+      },
       create: {
         categoryId,
         name: dish.name,
         description: dish.description,
         price: dish.price,
+        imageUrl: dish.imageUrl,
         isVeg: dish.isVeg,
         isAvailable: true,
         sortOrder: dish.sortOrder,
