@@ -32,6 +32,20 @@ test('GET /api/docs/, /api/docs.json, /admin, and 404 JSON handler work cleanly'
   assert.equal(adminRes.status, 200);
   assert.match(adminRes.text, /KaaBa Family Restaurant/);
 
+  const siteHtmlRes = await request(app).get('/').set('Accept', 'text/html');
+  assert.equal(siteHtmlRes.status, 200);
+  assert.match(siteHtmlRes.text, /Order Food/);
+
+  const siteJsRes = await request(app).get('/site/app.js');
+  assert.equal(siteJsRes.status, 200);
+
+  const siteCssRes = await request(app).get('/site/style.css');
+  assert.equal(siteCssRes.status, 200);
+
+  const rootJsonRes = await request(app).get('/?format=json');
+  assert.equal(rootJsonRes.status, 200);
+  assert.equal(rootJsonRes.body.name, 'KaaBa Family Restaurant');
+
   const notFoundRes = await request(app).get('/api/does-not-exist');
   assert.equal(notFoundRes.status, 404);
   assert.equal(notFoundRes.body.error, 'Route not found');
