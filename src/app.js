@@ -134,6 +134,12 @@ app.get('/api/health', healthCheck);
 
 // Swagger UI & OpenAPI JSON
 app.get('/api/docs.json', (_req, res) => res.json(openapiSpec));
+app.get('/api/docs', (req, res, next) => {
+  if (!req.originalUrl.endsWith('/')) {
+    return res.redirect(301, '/api/docs/');
+  }
+  return next();
+});
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, { explorer: true }));
 
 // Graceful fallback for Socket.IO script when Socket.IO is disabled (e.g. Vercel serverless)

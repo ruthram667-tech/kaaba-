@@ -75,7 +75,7 @@ const env = {
     process.env.JWT_ADMIN_SECRET || (isProduction ? '' : 'dev-admin-jwt-secret-change-in-prod'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   jwtAdminExpiresIn: process.env.JWT_ADMIN_EXPIRES_IN || '12h',
-  enforceOperatingHours: process.env.ENFORCE_OPERATING_HOURS !== 'false',
+  enforceOperatingHours: process.env.ENFORCE_OPERATING_HOURS === 'true',
 
   razorpay: {
     enabled: hasRazorpay,
@@ -86,6 +86,10 @@ const env = {
 
   otp: {
     provider: (process.env.OTP_PROVIDER || 'mock').toLowerCase(),
+    isDemoMode:
+      (process.env.OTP_PROVIDER || 'mock').toLowerCase() === 'mock' ||
+      (!hasTwilio && !hasMsg91),
+    demoOtp: process.env.DEMO_OTP || process.env.DEV_FIXED_OTP || '123456',
     ttlMinutes: Number(process.env.OTP_TTL_MINUTES || 10),
     maxAttempts: Number(process.env.OTP_MAX_ATTEMPTS || 5),
     devFixedOtp: process.env.DEV_FIXED_OTP || '',

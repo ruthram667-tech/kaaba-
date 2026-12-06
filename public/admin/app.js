@@ -3,6 +3,7 @@
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || '',
     admin: null,
+    features: {},
     soundEnabled: true,
     socket: null,
     audioCtx: null,
@@ -496,27 +497,34 @@
           <label><span>Sort Order</span><input type="number" name="sortOrder" min="0" value="${dish?.sortOrder ?? 0}" /></label>
         </div>
         <label><span>Dish Image URL</span><input name="imageUrl" id="dish-image-url" value="${escapeHtml(dish?.imageUrl || '')}" placeholder="https://..." /></label>
-        <label><span>Or Upload Dish Photo (Cloudinary)</span><input type="file" id="dish-image-file" accept="image/*" /></label>
+        ${
+          state.features?.imageUpload
+            ? `<label><span>Or Upload Dish Photo (Cloudinary)</span><input type="file" id="dish-image-file" accept="image/*" /></label>`
+            : `<p class="muted">Cloudinary upload not enabled — paste an image URL above or leave blank.</p>`
+        }
         <label class="checkbox-row"><input type="checkbox" name="isVeg" ${dish?.isVeg ? 'checked' : ''} /><span>Pure Veg</span></label>
         <label class="checkbox-row"><input type="checkbox" name="isAvailable" ${dish ? (dish.isAvailable ? 'checked' : '') : 'checked'} /><span>Available (uncheck for Sold Out)</span></label>
         <button type="submit" class="btn btn-primary">Save Dish</button>
       </form>`
     );
 
-    document.getElementById('dish-image-file').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const formData = new FormData();
-      formData.append('image', file);
-      try {
-        showToast('Uploading photo...');
-        const res = await api('/api/admin/upload-image', { method: 'POST', body: formData });
-        document.getElementById('dish-image-url').value = res.imageUrl;
-        showToast('Photo uploaded');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
+    const fileInput = document.getElementById('dish-image-file');
+    if (fileInput) {
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append('image', file);
+        try {
+          showToast('Uploading photo...');
+          const res = await api('/api/admin/upload-image', { method: 'POST', body: formData });
+          document.getElementById('dish-image-url').value = res.imageUrl;
+          showToast('Photo uploaded');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    }
 
     document.getElementById('dish-modal-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -693,6 +701,7 @@
     try {
       const me = await api('/api/admin/me');
       state.admin = me.admin;
+      state.features = me.features || {};
       els.adminIdentity.textContent = `${state.admin.name} (${state.admin.role})`;
       els.loginView.classList.add('hidden');
       els.appView.classList.remove('hidden');

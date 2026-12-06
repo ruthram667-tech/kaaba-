@@ -11,12 +11,8 @@ const { sendOtpSms } = require('./notification.service');
 const BCRYPT_ROUNDS = 10;
 
 function generateOtpCode() {
-  if (
-    env.nodeEnv !== 'production' &&
-    env.otp.provider === 'mock' &&
-    /^\d{4,6}$/.test(env.otp.devFixedOtp)
-  ) {
-    return env.otp.devFixedOtp;
+  if (env.otp.isDemoMode && /^\d{4,6}$/.test(env.otp.demoOtp)) {
+    return env.otp.demoOtp;
   }
   return String(crypto.randomInt(100000, 1000000));
 }
@@ -43,6 +39,7 @@ async function sendOtp(phone) {
   return {
     phone: maskPhone(phone),
     expiresInSeconds: env.otp.ttlMinutes * 60,
+    ...(env.otp.isDemoMode ? { demoMode: true, demoOtp: code } : {}),
   };
 }
 

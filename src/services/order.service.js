@@ -75,25 +75,33 @@ async function createOrder(userId, input) {
     );
   }
 
-  // Resolve DeliveryZone by explicit ID or matching address.area
+  // Resolve DeliveryZone by explicit ID, matching address.area, or default delivery fee fallback
   let deliveryZone = null;
   if (input.orderType === 'DELIVERY' || (input.orderType === 'BULK' && (input.deliveryZoneId || address))) {
     if (input.deliveryZoneId) {
       deliveryZone = await prisma.deliveryZone.findUnique({
         where: { id: input.deliveryZoneId },
       });
+      if (!deliveryZone) {
+        throw new AppError(
+          400,
+          'Selected delivery zone was not found',
+          'DELIVERY_ZONE_NOT_FOUND'
+        );
+      }
     } else if (address?.area) {
       deliveryZone = await prisma.deliveryZone.findFirst({
         where: { areaName: { equals: address.area.trim(), mode: 'insensitive' } },
       });
-    }
-
-    if (input.orderType === 'DELIVERY' && !deliveryZone) {
-      throw new AppError(
-        400,
-        'Selected delivery area is outside our active delivery zones',
-        'DELIVERY_ZONE_NOT_FOUND'
-      );
+      if (!deliveryZone && input.orderType === 'DELIVERY') {
+        deliveryZone = {
+          id: null,
+          areaName: address.area,
+          deliveryFee: settings.defaultDeliveryFee,
+          minOrder: 0,
+          isActive: true,
+        };
+      }
     }
   }
 

@@ -7,7 +7,7 @@ const orderItemInputSchema = z.object({
 
 const createOrderSchema = z.object({
   orderType: z.enum(['DELIVERY', 'PICKUP', 'BULK']).default('DELIVERY'),
-  paymentMethod: z.enum(['COD', 'ONLINE']),
+  paymentMethod: z.enum(['COD', 'ONLINE']).default('COD'),
   addressId: z.string().uuid('Invalid addressId').optional().nullable(),
   deliveryZoneId: z.string().uuid('Invalid deliveryZoneId').optional().nullable(),
   couponCode: z

@@ -19,6 +19,11 @@ const getMe = asyncHandler(async (req, res) => {
   res.json({
     admin: req.admin,
     enableSockets: env.enableSockets,
+    features: {
+      imageUpload: env.cloudinary.enabled,
+      onlinePayments: env.razorpay.enabled,
+      demoOtpMode: env.otp.isDemoMode,
+    },
   });
 });
 

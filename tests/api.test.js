@@ -20,6 +20,10 @@ test('GET /api/docs/, /api/docs.json, /admin, and 404 JSON handler work cleanly'
   assert.equal(docsJsonRes.status, 200);
   assert.equal(docsJsonRes.body.info.title, 'KaaBa Family Restaurant API');
 
+  const docsRedirectRes = await request(app).get('/api/docs');
+  assert.equal(docsRedirectRes.status, 301);
+  assert.equal(docsRedirectRes.headers.location, '/api/docs/');
+
   const docsHtmlRes = await request(app).get('/api/docs/');
   assert.equal(docsHtmlRes.status, 200);
   assert.match(docsHtmlRes.text, /Swagger UI/i);
@@ -79,6 +83,8 @@ test('POST /api/auth/send-otp validates phone and enforces 3 requests per 10 min
         .post('/api/auth/send-otp')
         .send({ phone: testPhone });
       assert.equal(okRes.status, 200, `Attempt ${i} should succeed`);
+      assert.equal(okRes.body.demoMode, true);
+      assert.equal(okRes.body.demoOtp, '123456');
     }
 
     // 4th attempt within 10 minutes must be rate-limited

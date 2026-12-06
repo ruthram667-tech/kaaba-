@@ -75,6 +75,13 @@ async function getPublicSettings() {
     defaultDeliveryFee: settings.defaultDeliveryFee,
     isCurrentlyOpenNow: availability.open,
     closedReason: availability.open ? null : availability.reason,
+    paymentMethods: env.razorpay.enabled ? ['COD', 'ONLINE'] : ['COD'],
+    features: {
+      onlinePayments: env.razorpay.enabled,
+      imageUpload: env.cloudinary.enabled,
+      smsNotifications: env.twilio.enabled || env.msg91.enabled,
+      demoOtpMode: env.otp.isDemoMode,
+    },
   };
 }
 
