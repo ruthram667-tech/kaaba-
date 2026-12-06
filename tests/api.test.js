@@ -351,3 +351,32 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
     prisma.order.update = orig.orderUpdate;
   }
 });
+
+test('Vercel entrypoint api/index.js boots cleanly in production even before env vars are configured', async () => {
+  const { execFileSync } = require('node:child_process');
+  const script = `
+    const request = require('supertest');
+    const app = require('./api/index');
+    (async () => {
+      const rootRes = await request(app).get('/');
+      if (rootRes.status !== 200) throw new Error('Expected 200 on / got ' + rootRes.status);
+      const adminRes = await request(app).get('/admin');
+      if (adminRes.status !== 200) throw new Error('Expected 200 on /admin got ' + adminRes.status);
+      const healthRes = await request(app).get('/api/health');
+      if (healthRes.status !== 503 || healthRes.body.database !== 'not_configured') {
+        throw new Error('Expected degraded 503 on /api/health without DATABASE_URL');
+      }
+      const sioRes = await request(app).get('/socket.io/socket.io.js');
+      if (sioRes.status !== 200) throw new Error('Expected 200 on /socket.io/socket.io.js fallback');
+    })().catch((e) => { console.error(e); process.exit(1); });
+  `;
+
+  execFileSync(process.execPath, ['-e', script], {
+    env: {
+      PATH: process.env.PATH,
+      NODE_ENV: 'production',
+      VERCEL: '1',
+    },
+    stdio: 'pipe',
+  });
+});
