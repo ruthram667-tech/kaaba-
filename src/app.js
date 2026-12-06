@@ -7,8 +7,9 @@ const swaggerUi = require('swagger-ui-express');
 
 const prisma = require('./config/prisma');
 const { env, RESTAURANT_INFO } = require('./config/env');
-const { logInfo } = require('./utils/logger');
+const { logInfo, logError } = require('./utils/logger');
 const { globalApiLimiter } = require('./middleware/rateLimiters');
+const { requireDatabase } = require('./middleware/requireDatabase');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const authRoutes = require('./routes/auth.routes');
@@ -48,13 +49,13 @@ app.use((req, res, next) => {
   return baseHelmet(req, res, next);
 });
 
-// Strict CORS limited to configured website domain(s)
+// CORS limited to CORS_ORIGIN list + localhost for local development/testing
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
       if (env.corsOrigins.includes(origin)) return callback(null, true);
-      if (!env.isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
         return callback(null, true);
       }
       return callback(new Error(`Origin ${origin} is not allowed by CORS`));
@@ -93,31 +94,37 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health checks (Render / Railway / Vercel / Load balancer)
+// Health checks (always respond even when DB is not configured)
 async function healthCheck(_req, res) {
+  const time = new Date().toISOString();
+  const missingEnv = ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET'].filter(
+    (key) => !process.env[key]
+  );
+
   if (!process.env.DATABASE_URL) {
-    return res.status(503).json({
+    return res.status(200).json({
       status: 'degraded',
-      restaurant: RESTAURANT_INFO.name,
-      database: 'not_configured',
-      missingEnvVars: env.missingProdEnvVars,
-      timestamp: new Date().toISOString(),
+      time,
+      database: 'not configured',
+      missingEnv,
     });
   }
+
   try {
     await prisma.$queryRaw`SELECT 1`;
-    return res.json({
-      status: 'ok',
-      restaurant: RESTAURANT_INFO.name,
-      timezone: RESTAURANT_INFO.timezone,
+    return res.status(200).json({
+      status: missingEnv.length === 0 ? 'ok' : 'degraded',
+      time,
       database: 'connected',
-      timestamp: new Date().toISOString(),
+      missingEnv,
     });
-  } catch {
-    return res.status(503).json({
+  } catch (err) {
+    logError('Health check DB query failed', err);
+    return res.status(200).json({
       status: 'degraded',
-      database: 'disconnected',
-      timestamp: new Date().toISOString(),
+      time,
+      database: 'error',
+      missingEnv,
     });
   }
 }
@@ -127,22 +134,12 @@ app.get('/api/health', healthCheck);
 
 // Swagger UI & OpenAPI JSON
 app.get('/api/docs.json', (_req, res) => res.json(openapiSpec));
-const swaggerOptions = env.isVercel
-  ? {
-      explorer: true,
-      customCssUrl: 'https://unpkg.com/swagger-ui-dist@5/swagger-ui.css',
-      customJs: [
-        'https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js',
-        'https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js',
-      ],
-    }
-  : { explorer: true };
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, swaggerOptions));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, { explorer: true }));
 
-// Graceful fallback for Socket.IO client script on serverless platforms (e.g. Vercel)
-if (env.isVercel) {
+// Graceful fallback for Socket.IO script when Socket.IO is disabled (e.g. Vercel serverless)
+if (!env.enableSockets) {
   app.get('/socket.io/socket.io.js', (_req, res) => {
-    res.type('application/javascript').send('/* Socket.IO disabled in serverless mode */');
+    res.type('application/javascript').send('/* Socket.IO disabled; admin panel uses 10s polling */');
   });
 }
 
@@ -156,6 +153,7 @@ app.get('/admin', (_req, res) => {
   res.sendFile(path.join(adminStaticDir, 'index.html'));
 });
 app.use('/admin', express.static(adminStaticDir));
+
 app.get('/', (_req, res) => {
   res.json({
     name: RESTAURANT_INFO.name,
@@ -170,13 +168,13 @@ app.get('/', (_req, res) => {
 // Rate limit all /api routes
 app.use('/api', globalApiLimiter);
 
-// Mount API routes
-app.use('/api/auth', authRoutes);
-app.use('/api', publicRoutes);
-app.use('/api/addresses', addressRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/payments', paymentRoutes);
-app.use('/api/admin', adminRoutes);
+// Database-dependent API routes (return clean 503 if DATABASE_URL is not configured)
+app.use('/api/auth', requireDatabase, authRoutes);
+app.use('/api', requireDatabase, publicRoutes);
+app.use('/api/addresses', requireDatabase, addressRoutes);
+app.use('/api/orders', requireDatabase, orderRoutes);
+app.use('/api/payments', requireDatabase, paymentRoutes);
+app.use('/api/admin', requireDatabase, adminRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

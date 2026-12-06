@@ -1,28 +1,56 @@
 const dotenv = require('dotenv');
+const { logWarn } = require('../utils/logger');
 
 dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
 
-const missingProdEnvVars = isProduction
-  ? ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET'].filter((key) => !process.env[key])
-  : [];
+// Check required environment variables without crashing startup
+const REQUIRED_ENV_VARS = ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET'];
+const missingEnv = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);
 
-if (missingProdEnvVars.length > 0) {
-  console.error(
-    JSON.stringify({
-      level: 'error',
-      ts: new Date().toISOString(),
-      message: `Missing required environment variables in production: ${missingProdEnvVars.join(', ')}`,
-    })
-  );
+if (missingEnv.length > 0 && process.env.NODE_ENV !== 'test') {
+  logWarn('Missing environment variables; dependent routes will return 503 until configured', {
+    missingEnv,
+  });
 }
+
+// Optional services: warn once and disable gracefully when keys are missing
+const hasRazorpay = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+const hasTwilio = Boolean(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN);
+const hasMsg91 = Boolean(process.env.MSG91_AUTH_KEY && process.env.MSG91_TEMPLATE_ID);
+const hasCloudinary = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+);
+
+if (process.env.NODE_ENV !== 'test') {
+  if (!hasRazorpay) {
+    logWarn('Razorpay keys missing; ONLINE payments are disabled');
+  }
+  if (!hasTwilio && !hasMsg91) {
+    logWarn('SMS/WhatsApp keys missing; OTPs run in mock mode and order notifications are disabled');
+  }
+  if (!hasCloudinary) {
+    logWarn('Cloudinary keys missing; dish image upload is disabled');
+  }
+}
+
+const rawCors =
+  process.env.CORS_ORIGIN ||
+  process.env.CORS_ORIGINS ||
+  'http://localhost:3000,http://localhost:5173';
 
 const RESTAURANT_INFO = {
   name: 'KaaBa Family Restaurant',
   address: 'Opposite Jio Smart Point, Dindigul Main Road, Kanavaipatti, Batlagundu, Tamil Nadu 624202',
   phones: ['+91 90258 11793', '+91 63810 01987'],
-  ownerNotifyPhone: process.env.OWNER_NOTIFY_PHONE || '+919025811793',
+  ownerNotifyPhone:
+    process.env.OWNER_WHATSAPP_NUMBER ||
+    process.env.OWNER_NOTIFY_PHONE ||
+    '+919025811793',
   currency: 'INR',
   currencySymbol: '₹',
   timezone: 'Asia/Kolkata',
@@ -32,11 +60,13 @@ const RESTAURANT_INFO = {
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction,
-  isVercel: Boolean(process.env.VERCEL),
-  missingProdEnvVars,
+  isVercel,
+  missingEnv,
+  hasDatabase: Boolean(process.env.DATABASE_URL),
+  enableSockets: process.env.ENABLE_SOCKETS === 'true' && !isVercel,
   port: Number(process.env.PORT || 5000),
   trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : 1,
-  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173')
+  corsOrigins: rawCors
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
@@ -48,6 +78,7 @@ const env = {
   enforceOperatingHours: process.env.ENFORCE_OPERATING_HOURS !== 'false',
 
   razorpay: {
+    enabled: hasRazorpay,
     keyId: process.env.RAZORPAY_KEY_ID || '',
     keySecret: process.env.RAZORPAY_KEY_SECRET || '',
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
@@ -61,6 +92,7 @@ const env = {
   },
 
   twilio: {
+    enabled: hasTwilio,
     accountSid: process.env.TWILIO_ACCOUNT_SID || '',
     authToken: process.env.TWILIO_AUTH_TOKEN || '',
     phoneNumber: process.env.TWILIO_PHONE_NUMBER || '',
@@ -69,12 +101,14 @@ const env = {
   },
 
   msg91: {
+    enabled: hasMsg91,
     authKey: process.env.MSG91_AUTH_KEY || '',
     templateId: process.env.MSG91_TEMPLATE_ID || '',
     senderId: process.env.MSG91_SENDER_ID || 'KAABAR',
   },
 
   cloudinary: {
+    enabled: hasCloudinary,
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     apiKey: process.env.CLOUDINARY_API_KEY || '',
     apiSecret: process.env.CLOUDINARY_API_SECRET || '',

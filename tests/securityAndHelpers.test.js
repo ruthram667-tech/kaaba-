@@ -57,13 +57,15 @@ test('phone normalization handles Indian formats cleanly', () => {
   assert.equal(isValidPhone('12345'), false);
 });
 
-test('logger redacts OTPs, passwords, tokens, and payment details', () => {
+test('logger redacts OTPs, passwords, tokens, DB URLs, and payment details', () => {
   const redacted = redactValue({
     phone: '+919025811793',
     otp: '654321',
     password: 'secret-password',
     razorpay_signature: 'sig_abc',
     upi: 'user@okaxis',
+    database_url: 'postgresql://postgres:supersecret@db.example.com:5432/kaaba',
+    errMsg: 'Failed connecting to postgresql://postgres:supersecret@db.example.com:5432/kaaba',
     nested: { authorization: 'Bearer abc.def' },
   });
 
@@ -72,6 +74,8 @@ test('logger redacts OTPs, passwords, tokens, and payment details', () => {
   assert.equal(redacted.password, '[REDACTED]');
   assert.equal(redacted.razorpay_signature, '[REDACTED]');
   assert.equal(redacted.upi, '[REDACTED]');
+  assert.equal(redacted.database_url, '[REDACTED]');
+  assert.equal(redacted.errMsg, 'Failed connecting to postgresql://[REDACTED]');
   assert.equal(redacted.nested.authorization, '[REDACTED]');
 });
 

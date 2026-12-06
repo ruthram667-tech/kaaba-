@@ -1,9 +1,7 @@
 require('dotenv').config();
 const bcrypt = require('bcryptjs');
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../src/config/prisma');
 const { normalizePhone } = require('../src/utils/phone');
-
-const prisma = new PrismaClient();
 
 const CATEGORIES = [
   { name: 'Biryani', sortOrder: 1 },

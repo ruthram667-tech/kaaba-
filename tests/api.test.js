@@ -1,10 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
 const jwt = require('jsonwebtoken');
 const request = require('supertest');
 
 process.env.NODE_ENV = 'test';
+process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/kaaba_test';
+process.env.DIRECT_URL = 'postgresql://user:pass@localhost:5432/kaaba_test';
 process.env.RAZORPAY_WEBHOOK_SECRET = 'test_webhook_secret_for_api_suite';
 process.env.ENFORCE_OPERATING_HOURS = 'false';
 
@@ -12,14 +15,51 @@ const prisma = require('../src/config/prisma');
 const { env } = require('../src/config/env');
 const app = require('../src/app');
 
-test('GET /api/docs.json serves OpenAPI spec and GET /admin/ serves Admin UI', async () => {
-  const docsRes = await request(app).get('/api/docs.json');
-  assert.equal(docsRes.status, 200);
-  assert.equal(docsRes.body.info.title, 'KaaBa Family Restaurant API');
+test('GET /api/docs/, /api/docs.json, /admin, and 404 JSON handler work cleanly', async () => {
+  const docsJsonRes = await request(app).get('/api/docs.json');
+  assert.equal(docsJsonRes.status, 200);
+  assert.equal(docsJsonRes.body.info.title, 'KaaBa Family Restaurant API');
+
+  const docsHtmlRes = await request(app).get('/api/docs/');
+  assert.equal(docsHtmlRes.status, 200);
+  assert.match(docsHtmlRes.text, /Swagger UI/i);
 
   const adminRes = await request(app).get('/admin/');
   assert.equal(adminRes.status, 200);
   assert.match(adminRes.text, /KaaBa Family Restaurant/);
+
+  const notFoundRes = await request(app).get('/api/does-not-exist');
+  assert.equal(notFoundRes.status, 404);
+  assert.equal(notFoundRes.body.error, 'Route not found');
+  assert.equal(notFoundRes.body.path, '/api/does-not-exist');
+});
+
+test('GET /api/menu returns categories and available dishes when DB responds', async () => {
+  const origCategoryFindMany = prisma.category.findMany;
+  prisma.category.findMany = async () => [
+    {
+      id: 'cat-1',
+      name: 'Biryani',
+      sortOrder: 1,
+      items: [
+        {
+          id: 'item-1',
+          name: 'Chicken Dum Biryani',
+          price: 220,
+          isAvailable: true,
+        },
+      ],
+    },
+  ];
+
+  try {
+    const res = await request(app).get('/api/menu');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.categories.length, 1);
+    assert.equal(res.body.categories[0].name, 'Biryani');
+  } finally {
+    prisma.category.findMany = origCategoryFindMany;
+  }
 });
 
 test('POST /api/auth/send-otp validates phone and enforces 3 requests per 10 mins per phone', async () => {
@@ -31,6 +71,7 @@ test('POST /api/auth/send-otp validates phone and enforces 3 requests per 10 min
       .post('/api/auth/send-otp')
       .send({ phone: '123' });
     assert.equal(badRes.status, 400);
+    assert.equal(typeof badRes.body.error, 'string');
 
     const testPhone = '+919999988888';
     for (let i = 1; i <= 3; i++) {
@@ -43,9 +84,10 @@ test('POST /api/auth/send-otp validates phone and enforces 3 requests per 10 min
     // 4th attempt within 10 minutes must be rate-limited
     const limitedRes = await request(app)
       .post('/api/auth/send-otp')
-      .send({ phone: '9999988888' }); // same phone without +91 must still hit same rate limit bucket!
+      .send({ phone: '9999988888' });
     assert.equal(limitedRes.status, 429);
-    assert.equal(limitedRes.body.error.code, 'RATE_LIMITED');
+    assert.equal(limitedRes.body.code, 'RATE_LIMITED');
+    assert.equal(typeof limitedRes.body.error, 'string');
   } finally {
     prisma.$transaction = originalTransaction;
   }
@@ -73,7 +115,7 @@ test('Role enforcement: customer JWT cannot access admin routes', async () => {
       .set('Authorization', `Bearer ${customerToken}`);
     assert.equal(res.status, 401);
 
-    // Also test STAFF admin blocked from OWNER-only route PATCH /api/admin/settings
+    // STAFF admin blocked from OWNER-only route PATCH /api/admin/settings
     prisma.admin.findUnique = async () => ({
       id: '22222222-2222-4222-8222-222222222222',
       name: 'Staff',
@@ -90,7 +132,7 @@ test('Role enforcement: customer JWT cannot access admin routes', async () => {
       .set('Authorization', `Bearer ${staffToken}`)
       .send({ isShopOpen: false });
     assert.equal(forbiddenRes.status, 403);
-    assert.equal(forbiddenRes.body.error.code, 'FORBIDDEN');
+    assert.equal(forbiddenRes.body.code, 'FORBIDDEN');
   } finally {
     prisma.user.findUnique = origUserFind;
     prisma.admin.findUnique = origAdminFind;
@@ -137,7 +179,6 @@ test('POST /api/payments/razorpay/webhook verifies HMAC signature and marks orde
       .update(raw)
       .digest('hex');
 
-    // Invalid signature rejected
     const badRes = await request(app)
       .post('/api/payments/razorpay/webhook')
       .set('Content-Type', 'application/json')
@@ -145,7 +186,6 @@ test('POST /api/payments/razorpay/webhook verifies HMAC signature and marks orde
       .send(raw);
     assert.equal(badRes.status, 400);
 
-    // Valid signature marks PAID
     const okRes = await request(app)
       .post('/api/payments/razorpay/webhook')
       .set('Content-Type', 'application/json')
@@ -279,7 +319,6 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
   prisma.order.update = async ({ data }) => ({ ...createdOrder, ...data });
 
   try {
-    // 1. Unauthenticated order blocked
     const unauthRes = await request(app)
       .post('/api/orders')
       .send({
@@ -290,7 +329,6 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
       });
     assert.equal(unauthRes.status, 401);
 
-    // 2. Authenticated COD order ignores tampered frontend price
     const customerToken = jwt.sign(
       { sub: userId, phone: '+919876543210', tokenType: 'customer' },
       env.jwtSecret
@@ -304,7 +342,7 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
         addressId,
         deliveryZoneId: zoneId,
         notes: 'Extra raita',
-        items: [{ menuItemId: itemId, qty: 2, price: 1 }], // frontend tries price: 1
+        items: [{ menuItemId: itemId, qty: 2, price: 1 }],
       });
     assert.equal(orderRes.status, 201);
     assert.equal(orderRes.body.order.subtotal, 440);
@@ -312,7 +350,6 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
     assert.equal(orderRes.body.order.status, 'NEW');
     assert.equal(orderRes.body.order.paymentStatus, 'PENDING');
 
-    // 3. Admin status transition: invalid NEW -> DELIVERED blocked, valid NEW -> ACCEPTED passes
     const adminToken = jwt.sign(
       { sub: adminId, role: 'OWNER', tokenType: 'admin' },
       env.jwtAdminSecret
@@ -322,7 +359,7 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ status: 'DELIVERED' });
     assert.equal(badStatusRes.status, 400);
-    assert.equal(badStatusRes.body.error.code, 'INVALID_STATUS_TRANSITION');
+    assert.equal(badStatusRes.body.code, 'INVALID_STATUS_TRANSITION');
 
     const okStatusRes = await request(app)
       .patch(`/api/admin/orders/${orderId}/status`)
@@ -331,7 +368,6 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
     assert.equal(okStatusRes.status, 200);
     assert.equal(okStatusRes.body.order.status, 'ACCEPTED');
 
-    // 4. Printable bill HTML
     const billRes = await request(app)
       .get(`/api/admin/orders/${orderId}/bill`)
       .set('Authorization', `Bearer ${adminToken}`);
@@ -352,22 +388,35 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
   }
 });
 
-test('Vercel entrypoint api/index.js boots cleanly in production even before env vars are configured', async () => {
-  const { execFileSync } = require('node:child_process');
+test('Vercel entrypoint api/index.js starts in production with NO env vars and returns clean 503 for DB routes', () => {
   const script = `
+    const assert = require('node:assert/strict');
     const request = require('supertest');
     const app = require('./api/index');
     (async () => {
       const rootRes = await request(app).get('/');
-      if (rootRes.status !== 200) throw new Error('Expected 200 on / got ' + rootRes.status);
-      const adminRes = await request(app).get('/admin');
-      if (adminRes.status !== 200) throw new Error('Expected 200 on /admin got ' + adminRes.status);
+      assert.equal(rootRes.status, 200);
+      assert.equal(rootRes.body.name, 'KaaBa Family Restaurant');
+
       const healthRes = await request(app).get('/api/health');
-      if (healthRes.status !== 503 || healthRes.body.database !== 'not_configured') {
-        throw new Error('Expected degraded 503 on /api/health without DATABASE_URL');
-      }
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.body.status, 'degraded');
+      assert.equal(healthRes.body.database, 'not configured');
+      assert.ok(typeof healthRes.body.time === 'string');
+      assert.deepEqual(healthRes.body.missingEnv, ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET']);
+
+      const menuRes = await request(app).get('/api/menu');
+      assert.equal(menuRes.status, 503);
+      assert.equal(menuRes.body.error, 'Database not configured');
+
+      const adminRes = await request(app).get('/admin');
+      assert.equal(adminRes.status, 200);
+
+      const docsRes = await request(app).get('/api/docs/');
+      assert.equal(docsRes.status, 200);
+
       const sioRes = await request(app).get('/socket.io/socket.io.js');
-      if (sioRes.status !== 200) throw new Error('Expected 200 on /socket.io/socket.io.js fallback');
+      assert.equal(sioRes.status, 200);
     })().catch((e) => { console.error(e); process.exit(1); });
   `;
 

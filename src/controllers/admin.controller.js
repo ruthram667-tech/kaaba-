@@ -1,4 +1,5 @@
 const { asyncHandler } = require('../utils/asyncHandler');
+const { env } = require('../config/env');
 const adminAuthService = require('../services/adminAuth.service');
 const orderService = require('../services/order.service');
 const menuService = require('../services/menu.service');
@@ -15,7 +16,10 @@ const login = asyncHandler(async (req, res) => {
 });
 
 const getMe = asyncHandler(async (req, res) => {
-  res.json({ admin: req.admin });
+  res.json({
+    admin: req.admin,
+    enableSockets: env.enableSockets,
+  });
 });
 
 // Orders

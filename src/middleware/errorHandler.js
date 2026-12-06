@@ -4,33 +4,26 @@ const { logError } = require('../utils/logger');
 
 function notFoundHandler(req, res) {
   res.status(404).json({
-    error: {
-      code: 'NOT_FOUND',
-      message: `Route ${req.method} ${req.originalUrl} not found`,
-    },
+    error: 'Route not found',
+    path: req.originalUrl,
   });
 }
 
 function errorHandler(err, req, res, _next) {
-  // Never log raw request bodies (they may include OTPs, passwords, or payment info)
-  const safeMeta = {
+  // Always log stack and error context on the server only (secrets/OTPs/DB URLs redacted)
+  logError('Request error', {
     method: req.method,
-    path: req.originalUrl,
+    path: req.originalUrl.split('?')[0],
     statusCode: err.statusCode || 500,
-    code: err.code,
-    message: err.message,
-  };
+    errorCode: err.code,
+    error: err,
+  });
 
   if (err instanceof AppError) {
-    if (err.statusCode >= 500) {
-      logError('Application error', { ...safeMeta, err });
-    }
     return res.status(err.statusCode).json({
-      error: {
-        code: err.code,
-        message: err.message,
-        ...(err.details ? { details: err.details } : {}),
-      },
+      error: err.message,
+      ...(err.code ? { code: err.code } : {}),
+      ...(err.details ? { details: err.details } : {}),
     });
   }
 
@@ -40,65 +33,63 @@ function errorHandler(err, req, res, _next) {
         ? 'Image size must be 5 MB or less'
         : err.message;
     return res.status(400).json({
-      error: {
-        code: 'UPLOAD_ERROR',
-        message,
-      },
+      error: message,
+      code: 'UPLOAD_ERROR',
     });
   }
 
   if (err.type === 'entity.parse.failed' || err instanceof SyntaxError) {
     return res.status(400).json({
-      error: {
-        code: 'INVALID_JSON',
-        message: 'Malformed JSON request body',
-      },
+      error: 'Malformed JSON request body',
+      code: 'INVALID_JSON',
     });
   }
 
-  // Prisma known errors
+  // Prisma database connectivity / configuration failures
+  if (
+    err.name === 'PrismaClientInitializationError' ||
+    err.name === 'PrismaClientRustPanicError' ||
+    ['P1000', 'P1001', 'P1002', 'P1003', 'P1017'].includes(err.code)
+  ) {
+    return res.status(503).json({
+      error: process.env.DATABASE_URL
+        ? 'Database unavailable. Please try again shortly.'
+        : 'Database not configured',
+      code: 'DATABASE_UNAVAILABLE',
+    });
+  }
+
+  // Prisma known query errors
   if (err.code === 'P2002') {
     return res.status(409).json({
-      error: {
-        code: 'CONFLICT',
-        message: 'A record with this unique value already exists',
-      },
+      error: 'A record with this unique value already exists',
+      code: 'CONFLICT',
     });
   }
 
   if (err.code === 'P2025') {
     return res.status(404).json({
-      error: {
-        code: 'NOT_FOUND',
-        message: 'Requested record was not found',
-      },
+      error: 'Requested record was not found',
+      code: 'NOT_FOUND',
     });
   }
 
   if (err.code === 'P2003') {
     return res.status(400).json({
-      error: {
-        code: 'REFERENCE_ERROR',
-        message: 'Referenced record does not exist or cannot be removed while in use',
-      },
+      error: 'Referenced record does not exist or cannot be removed while in use',
+      code: 'REFERENCE_ERROR',
     });
   }
 
   if (err.message && err.message.includes('CORS')) {
     return res.status(403).json({
-      error: {
-        code: 'CORS_FORBIDDEN',
-        message: 'Origin not allowed',
-      },
+      error: 'Origin not allowed',
+      code: 'CORS_FORBIDDEN',
     });
   }
 
-  logError('Unhandled server error', { ...safeMeta, err });
   return res.status(500).json({
-    error: {
-      code: 'INTERNAL_SERVER_ERROR',
-      message: 'An unexpected error occurred',
-    },
+    error: 'Internal server error',
   });
 }
 

@@ -3,10 +3,8 @@ const { normalizePhone } = require('../utils/phone');
 
 function rateLimitHandler(_req, res, _next, options) {
   res.status(options.statusCode).json({
-    error: {
-      code: 'RATE_LIMITED',
-      message: options.message,
-    },
+    error: options.message,
+    code: 'RATE_LIMITED',
   });
 }
 

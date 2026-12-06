@@ -153,7 +153,10 @@
     const contentType = res.headers.get('content-type') || '';
     const data = contentType.includes('application/json') ? await res.json() : await res.text();
     if (!res.ok) {
-      const message = data?.error?.message || `Request failed (${res.status})`;
+      const message =
+        typeof data?.error === 'string'
+          ? data.error
+          : data?.error?.message || `Request failed (${res.status})`;
       throw new Error(message);
     }
     return data;
@@ -186,16 +189,37 @@
     els.loginView.classList.remove('hidden');
   }
 
-  function setPollingMode(intervalMs) {
-    if (state.pollTimer) clearInterval(state.pollTimer);
-    state.pollTimer = setInterval(() => loadOrders().catch(() => {}), intervalMs);
+  async function pollNewOrders() {
+    try {
+      const data = await api('/api/admin/orders?status=NEW');
+      const incoming = data.orders || [];
+      let foundNew = false;
+      for (const order of incoming) {
+        if (!state.knownOrderIds.has(order.id)) {
+          state.knownOrderIds.add(order.id);
+          foundNew = true;
+        }
+      }
+      if (foundNew) {
+        playBuzzer();
+        showToast('New order received!');
+        await loadOrders();
+      }
+    } catch {
+      // Ignore transient polling hiccups; next 10s tick will retry
+    }
   }
 
-  function connectSocket() {
-    if (typeof io !== 'function' || !state.token) {
-      els.socketBadge.textContent = 'Live (10s Poll)';
+  function startNewOrderPolling(intervalMs = 10000) {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(pollNewOrders, intervalMs);
+  }
+
+  function connectSocket(enableSockets) {
+    if (!enableSockets || typeof io !== 'function' || !state.token) {
+      els.socketBadge.textContent = 'Polling (10s)';
       els.socketBadge.className = 'badge badge-gold';
-      setPollingMode(10000);
+      startNewOrderPolling(10000);
       return;
     }
     if (state.socket) state.socket.disconnect();
@@ -206,15 +230,15 @@
       connectErrors = 0;
       els.socketBadge.textContent = 'Live Connected';
       els.socketBadge.className = 'badge badge-success';
-      setPollingMode(30000);
+      startNewOrderPolling(30000);
     });
     state.socket.on('connect_error', () => {
       connectErrors += 1;
       if (connectErrors >= 2) {
         state.socket.disconnect();
-        els.socketBadge.textContent = 'Live (10s Poll)';
+        els.socketBadge.textContent = 'Polling (10s)';
         els.socketBadge.className = 'badge badge-gold';
-        setPollingMode(10000);
+        startNewOrderPolling(10000);
       }
     });
     state.socket.on('disconnect', () => {
@@ -678,8 +702,8 @@
       els.reportDate.value = today;
 
       await Promise.all([loadSettings(), loadOrders(), loadMenu(), loadZones(), loadCoupons(), loadDailyReport()]);
-      setPollingMode(30000);
-      connectSocket();
+      startNewOrderPolling(10000);
+      connectSocket(Boolean(me.enableSockets));
     } catch {
       logout();
     }
