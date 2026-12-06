@@ -222,14 +222,17 @@ a {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  min-height: 520px;
+  display: flex;
+  align-items: center;
   background-color: #1c110d;
   background-image:
-    linear-gradient(100deg, rgba(18, 10, 8, 0.84) 0%, rgba(22, 13, 10, 0.58) 46%, rgba(18, 10, 8, 0.22) 100%),
+    linear-gradient(96deg, rgba(18, 10, 8, 0.84) 0%, rgba(20, 12, 10, 0.44) 48%, rgba(18, 10, 8, 0.08) 100%),
     url('/site/images/hero-bg.jpg');
-  background-position: center 54%;
+  background-position: center 52%;
   background-size: cover;
   background-repeat: no-repeat;
-  padding: 58px 6vw 104px;
+  padding: 64px 6vw 112px;
 }
 
 .hero-diagonal {
@@ -246,12 +249,13 @@ a {
 .hero-inner {
   position: relative;
   z-index: 2;
+  width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1.02fr 1.08fr;
-  gap: 28px;
-  align-items: center;
+}
+
+.hero-copy {
+  max-width: 580px;
 }
 
 .hero-copy h1 {
@@ -287,20 +291,6 @@ a {
   font-size: 0.84rem;
   font-weight: 600;
   color: #e6cbb5;
-}
-
-.hero-visual {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-
-.hero-img {
-  width: 100%;
-  max-width: 600px;
-  height: auto;
-  display: block;
-  filter: drop-shadow(0 24px 36px rgba(10, 5, 3, 0.6));
 }
 
 .float-onion {
@@ -1048,7 +1038,6 @@ footer {
 }
 
 @media (max-width: 880px) {
-  .hero-inner,
   .story-grid,
   .feats,
   .contact {
@@ -1056,10 +1045,11 @@ footer {
   }
 
   .hero {
+    min-height: 440px;
     background-image:
       linear-gradient(180deg, rgba(18, 10, 8, 0.78) 0%, rgba(18, 10, 8, 0.56) 65%, rgba(18, 10, 8, 0.42) 100%),
       url('/site/images/hero-bg.jpg');
-    padding: 36px 5vw 86px;
+    padding: 44px 5vw 92px;
   }
 
   .top nav {
