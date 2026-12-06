@@ -217,15 +217,19 @@ a {
   outline-offset: 2px;
 }
 
-/* Hero Section with Textured Cream + Diagonal Cut */
+/* Hero Section with Full-Bleed Restaurant Dining Hall + Diagonal Cut */
 .hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background-color: var(--cream);
-  background-image: radial-gradient(rgba(92, 58, 38, 0.12) 1px, transparent 0);
-  background-size: 18px 18px;
-  padding: 46px 6vw 84px;
+  background-color: #1c110d;
+  background-image:
+    linear-gradient(100deg, rgba(18, 10, 8, 0.84) 0%, rgba(22, 13, 10, 0.58) 46%, rgba(18, 10, 8, 0.22) 100%),
+    url('/site/images/hero-bg.jpg');
+  background-position: center 54%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  padding: 58px 6vw 104px;
 }
 
 .hero-diagonal {
@@ -233,14 +237,15 @@ a {
   left: -5%;
   right: -5%;
   bottom: -1px;
-  height: 52%;
-  background: linear-gradient(173deg, transparent 48%, var(--cream-slice) 48.2%, var(--cream-slice) 86%, var(--bg) 86.2%);
+  height: 92px;
+  background: linear-gradient(175deg, transparent 42%, rgba(214, 184, 158, 0.88) 42.6%, rgba(214, 184, 158, 0.88) 56%, var(--bg) 56.6%);
   pointer-events: none;
-  z-index: -1;
+  z-index: 1;
 }
 
 .hero-inner {
   position: relative;
+  z-index: 2;
   max-width: 1180px;
   margin: 0 auto;
   display: grid;
@@ -250,20 +255,23 @@ a {
 }
 
 .hero-copy h1 {
+  color: #fff7ee;
   font-size: clamp(2.9rem, 5.8vw, 4.75rem);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.025em;
   margin-bottom: 18px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 
 .hero-copy h1 .script {
+  color: #ff6e5d;
   font-size: 1.18em;
 }
 
 .hero-sub {
   max-width: 40ch;
-  color: var(--muted);
+  color: #f0e1d3;
   font-size: 0.98rem;
   margin: 0 0 24px;
 }
@@ -278,7 +286,7 @@ a {
   margin-top: 16px;
   font-size: 0.84rem;
   font-weight: 600;
-  color: var(--muted);
+  color: #e6cbb5;
 }
 
 .hero-visual {
@@ -289,12 +297,10 @@ a {
 
 .hero-img {
   width: 100%;
-  max-width: 610px;
+  max-width: 600px;
   height: auto;
   display: block;
-  border-radius: 22px;
-  border: 4px solid var(--card);
-  box-shadow: 0 22px 46px rgba(20, 13, 10, 0.24);
+  filter: drop-shadow(0 24px 36px rgba(10, 5, 3, 0.6));
 }
 
 .float-onion {
@@ -921,7 +927,10 @@ footer {
   }
 
   .hero {
-    padding: 32px 5vw 60px;
+    background-image:
+      linear-gradient(180deg, rgba(18, 10, 8, 0.78) 0%, rgba(18, 10, 8, 0.56) 65%, rgba(18, 10, 8, 0.42) 100%),
+      url('/site/images/hero-bg.jpg');
+    padding: 36px 5vw 86px;
   }
 
   .top nav {
