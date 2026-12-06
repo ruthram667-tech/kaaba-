@@ -178,15 +178,56 @@ app.get('/admin', (_req, res) => {
 });
 app.use('/admin', express.static(adminStaticDir));
 
-app.get('/', (_req, res) => {
-  res.json({
+app.get('/', (req, res) => {
+  const payload = {
     name: RESTAURANT_INFO.name,
     address: RESTAURANT_INFO.address,
     phones: RESTAURANT_INFO.phones,
     docs: '/api/docs',
     adminPanel: '/admin',
     health: '/api/health',
-  });
+  };
+
+  if (req.headers.accept && req.headers.accept.includes('text/html')) {
+    return res.type('html').send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaaBa Family Restaurant — Backend API</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #fbf6ee; color: #2b140d; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+    .card { max-width: 520px; width: 100%; background: #fff; border: 2px solid #c08f55; border-radius: 14px; padding: 28px; box-shadow: 0 12px 30px rgba(43,20,13,.12); }
+    h1 { margin: 0 0 6px; color: #5a1f1a; font-size: 1.5rem; }
+    p { margin: 0 0 16px; color: #765c53; line-height: 1.5; font-size: 0.94rem; }
+    .links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    a { display: block; text-align: center; padding: 11px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+    .primary { background: #5a1f1a; color: #fbf6ee; }
+    .gold { background: #c08f55; color: #2b140d; }
+    .outline { border: 1px solid #c08f55; color: #5a1f1a; background: #fbf6ee; }
+    .note { margin-top: 16px; font-size: 0.82rem; color: #765c53; background: #fbf6ee; padding: 10px 12px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>${RESTAURANT_INFO.name}</h1>
+    <p>${RESTAURANT_INFO.address}<br/>Ph: ${RESTAURANT_INFO.phones.join(' | ')}</p>
+    <div class="links">
+      <a class="primary" href="/admin">Open Admin Panel</a>
+      <a class="gold" href="/api/docs/">API Docs (Swagger)</a>
+      <a class="outline" href="/api/menu">View Menu JSON</a>
+      <a class="outline" href="/api/health">Health Check</a>
+    </div>
+    <div class="note">
+      <strong>Admin Demo Login:</strong> +919025811793 / KaabaOwner@2026<br/>
+      <strong>Customer Demo OTP:</strong> 123456
+    </div>
+  </div>
+</body>
+</html>`);
+  }
+
+  return res.json(payload);
 });
 
 // Rate limit all /api routes
