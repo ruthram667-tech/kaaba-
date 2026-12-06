@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaaBa Family Restaurant — Admin Panel</title>
+  <link rel="stylesheet" href="/admin/styles.css" />
+</head>
+<body>
+  <!-- LOGIN VIEW -->
+  <section id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-crest">KB</div>
+      <h1>KaaBa Family Restaurant</h1>
+      <p class="subtitle">Batlagundu Admin &amp; Kitchen Console</p>
+      <form id="login-form" class="form-stack">
+        <label>
+          <span>Admin Phone</span>
+          <input type="tel" id="login-phone" placeholder="+91 90258 11793" required autocomplete="username" />
+        </label>
+        <label>
+          <span>Password</span>
+          <input type="password" id="login-password" placeholder="Enter password" required autocomplete="current-password" />
+        </label>
+        <p id="login-error" class="error-text hidden"></p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In to Kitchen Panel</button>
+      </form>
+      <p class="login-foot">Opposite Jio Smart Point, Dindigul Main Road, Batlagundu</p>
+    </div>
+  </section>
+
+  <!-- APP SHELL -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-crest small">KB</div>
+        <div>
+          <div class="brand-title">KaaBa Admin</div>
+          <div class="brand-sub" id="admin-identity">Loading...</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span id="socket-badge" class="badge badge-muted">Connecting...</span>
+
+        <button id="sound-toggle-btn" type="button" class="btn btn-outline btn-sm">
+          Sound: ON
+        </button>
+        <button id="test-buzzer-btn" type="button" class="btn btn-gold btn-sm">
+          Test Buzzer
+        </button>
+
+        <label class="master-switch" title="Master Shop Open/Closed Switch">
+          <input type="checkbox" id="master-shop-switch" />
+          <span class="switch-track"></span>
+          <span id="master-shop-label" class="switch-label">Shop Open</span>
+        </label>
+
+        <button id="logout-btn" type="button" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" id="nav-tabs">
+      <button type="button" class="tab-btn active" data-tab="orders">Live Orders</button>
+      <button type="button" class="tab-btn" data-tab="menu">Menu Editor</button>
+      <button type="button" class="tab-btn" data-tab="zones">Delivery Zones</button>
+      <button type="button" class="tab-btn" data-tab="coupons">Coupons</button>
+      <button type="button" class="tab-btn" data-tab="reports">Daily Sales</button>
+      <button type="button" class="tab-btn" data-tab="settings">Hours &amp; Fees</button>
+    </nav>
+
+    <main class="main-content">
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- TAB: LIVE ORDERS BOARD -->
+      <section id="tab-orders" class="tab-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Orders Board</h2>
+            <p class="muted">Real-time kitchen queue with new order sound alerts</p>
+          </div>
+          <div class="row-actions">
+            <input type="date" id="orders-date-filter" />
+            <button id="refresh-orders-btn" type="button" class="btn btn-outline btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div class="board-grid">
+          <div class="board-col">
+            <div class="col-header">
+              <span>New / Accepted</span>
+              <span class="count-pill" id="count-new">0</span>
+            </div>
+            <div class="col-body" id="col-new"></div>
+          </div>
+
+          <div class="board-col">
+            <div class="col-header">
+              <span>Preparing</span>
+              <span class="count-pill" id="count-preparing">0</span>
+            </div>
+            <div class="col-body" id="col-preparing"></div>
+          </div>
+
+          <div class="board-col">
+            <div class="col-header">
+              <span>Out for Delivery</span>
+              <span class="count-pill" id="count-out">0</span>
+            </div>
+            <div class="col-body" id="col-out"></div>
+          </div>
+
+          <div class="board-col">
+            <div class="col-header">
+              <span>Done</span>
+              <span class="count-pill" id="count-done">0</span>
+            </div>
+            <div class="col-body" id="col-done"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: MENU EDITOR -->
+      <section id="tab-menu" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Menu Editor</h2>
+            <p class="muted">Add or update dishes, upload photos, adjust prices, or toggle sold-out</p>
+          </div>
+          <div class="row-actions">
+            <button id="new-category-btn" type="button" class="btn btn-outline btn-sm">+ Category</button>
+            <button id="new-dish-btn" type="button" class="btn btn-primary btn-sm">+ Add Dish</button>
+          </div>
+        </div>
+
+        <div class="menu-layout">
+          <div class="card">
+            <h3>Categories</h3>
+            <div id="categories-list" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-header compact">
+              <h3>Dishes</h3>
+              <input type="search" id="menu-search" placeholder="Search dishes..." />
+            </div>
+            <div id="menu-items-list" class="dish-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: DELIVERY ZONES -->
+      <section id="tab-zones" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Delivery Zones</h2>
+            <p class="muted">Manage Batlagundu delivery areas, fees, and minimum order amounts</p>
+          </div>
+          <button id="new-zone-btn" type="button" class="btn btn-primary btn-sm">+ Add Zone</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Area Name</th>
+                  <th>Delivery Fee</th>
+                  <th>Min Order</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="zones-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: COUPONS -->
+      <section id="tab-coupons" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Promo Coupons</h2>
+            <p class="muted">Create percentage or flat INR discount codes</p>
+          </div>
+          <button id="new-coupon-btn" type="button" class="btn btn-primary btn-sm">+ Add Coupon</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Discount</th>
+                  <th>Min Order</th>
+                  <th>Expires</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="coupons-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: REPORTS -->
+      <section id="tab-reports" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Daily Sales Summary</h2>
+            <p class="muted">IST (Asia/Kolkata) order counts, revenue, COD vs Online, and top dishes</p>
+          </div>
+          <div class="row-actions">
+            <input type="date" id="report-date" />
+            <button id="load-report-btn" type="button" class="btn btn-primary btn-sm">Load Report</button>
+          </div>
+        </div>
+
+        <div class="stats-grid" id="report-cards"></div>
+
+        <div class="card" style="margin-top: 16px;">
+          <h3>Top Dishes</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dish Name</th>
+                  <th>Qty Sold</th>
+                  <th>Revenue (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="top-dishes-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Shop Hours &amp; Delivery Settings</h2>
+            <p class="muted">Configure opening hours (IST) and fallback delivery fee</p>
+          </div>
+        </div>
+
+        <div class="card narrow-card">
+          <form id="settings-form" class="form-stack">
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-shop-open" />
+              <span>Shop Open (Master Switch)</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="set-accepting-orders" />
+              <span>Accepting Online Orders</span>
+            </label>
+            <div class="two-col">
+              <label>
+                <span>Open Time (IST)</span>
+                <input type="time" id="set-open-time" required />
+              </label>
+              <label>
+                <span>Close Time (IST)</span>
+                <input type="time" id="set-close-time" required />
+              </label>
+            </div>
+            <label>
+              <span>Default Delivery Fee (₹)</span>
+              <input type="number" id="set-default-fee" min="0" step="1" required />
+            </label>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Edit</h3>
+        <button id="modal-close-btn" type="button" class="btn btn-outline btn-sm">Close</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/admin/app.js"></script>
+</body>
+</html>
