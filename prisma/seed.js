@@ -141,7 +141,7 @@ async function main() {
   for (const cat of CATEGORIES) {
     const saved = await prisma.category.upsert({
       where: { name: cat.name },
-      update: { sortOrder: cat.sortOrder },
+      update: {},
       create: cat,
     });
     categoryMap.set(cat.name, saved.id);
@@ -157,12 +157,7 @@ async function main() {
           name: dish.name,
         },
       },
-      update: {
-        description: dish.description,
-        price: dish.price,
-        isVeg: dish.isVeg,
-        sortOrder: dish.sortOrder,
-      },
+      update: {},
       create: {
         categoryId,
         name: dish.name,
@@ -179,11 +174,7 @@ async function main() {
   for (const zone of DELIVERY_ZONES) {
     await prisma.deliveryZone.upsert({
       where: { areaName: zone.areaName },
-      update: {
-        deliveryFee: zone.deliveryFee,
-        minOrder: zone.minOrder,
-        isActive: zone.isActive,
-      },
+      update: {},
       create: zone,
     });
   }
@@ -192,7 +183,7 @@ async function main() {
   for (const setting of DEFAULT_SETTINGS) {
     await prisma.setting.upsert({
       where: { key: setting.key },
-      update: { value: setting.value },
+      update: {},
       create: setting,
     });
   }

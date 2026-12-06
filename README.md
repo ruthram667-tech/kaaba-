@@ -52,13 +52,10 @@ Open:
    - `JWT_ADMIN_SECRET` (different 32+ random characters)
    - `CORS_ORIGIN` (e.g. `https://your-website.com,https://kaaba-zeta.vercel.app`)
    - Optional keys if needed: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `TWILIO_*` or `MSG91_*`, `CLOUDINARY_*`, `OWNER_WHATSAPP_NUMBER`.
-3. **Run the migration and seed from your computer** with `DATABASE_URL` and `DIRECT_URL` set in your local `.env` (or terminal):
-   ```bash
-   npm install
-   npm run db:migrate
-   npm run db:seed
-   ```
-   *(The seed script uses `upsert`, so running it multiple times is safe and creates no duplicates.)*
+3. **Automatic Database Migration & Seed on Vercel:**
+   - **No terminal commands needed from your computer!** Whenever `DATABASE_URL` is present in Vercel, `vercel.json` runs `npm run vercel-build` (`scripts/vercel-build.js`), which automatically executes `prisma generate`, `prisma migrate deploy`, and `node prisma/seed.js` during deployment.
+   - *(The seed script uses `upsert` with no overwrite, so redeploying never duplicates data or overwrites Admin Panel edits.)*
+   - *(Optional)* You can still run `npm run db:migrate` and `npm run db:seed` manually from your computer anytime if you prefer.
 4. **Redeploy on Vercel:**
    - Push to GitHub or click **Redeploy** in the Vercel Dashboard.
    - Verify `https://your-project.vercel.app/api/health` returns `{ status: "ok", database: "connected", missingEnv: [] }`.
