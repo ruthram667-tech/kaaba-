@@ -524,7 +524,7 @@ test('Vercel entrypoint api/index.js runs full end-to-end demo in production wit
           isVeg: false,
         });
       assert.equal(addDishRes.status, 201);
-      assert.equal(addDishRes.body.menuItem.imageUrl, '/site/images/dishes/chicken-biryani.jpg');
+      assert.equal(addDishRes.body.item.imageUrl, '/site/images/dishes/chicken-biryani.jpg');
     })().catch((e) => { console.error(e); process.exit(1); });
   `;
 
