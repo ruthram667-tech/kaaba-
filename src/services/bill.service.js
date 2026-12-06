@@ -112,7 +112,7 @@ function renderPrintableBillHtml(order) {
 </head>
 <body>
   <div class="actions">
-    <button class="btn" onclick="window.print()">Print Customer Bill &amp; KOT</button>
+    <button class="btn" type="button" onclick="window.print()">Print Customer Bill &amp; KOT</button>
   </div>
   <div class="sheet">
     <div class="center">

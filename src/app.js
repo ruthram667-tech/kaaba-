@@ -163,6 +163,10 @@ if (!env.enableSockets) {
   });
 }
 
+// Silence automatic browser /favicon.ico 404 log noise
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
+app.get('/favicon.png', (_req, res) => res.status(204).end());
+
 // Static Admin Panel
 const candidateAdminDirs = [
   path.resolve(__dirname, '..', 'public', 'admin'),

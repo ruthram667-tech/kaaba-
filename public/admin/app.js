@@ -361,8 +361,13 @@
         return;
       }
       win.document.open();
-      win.document.write(html);
+      win.document.write(html.replace(' onclick="window.print()"', ''));
       win.document.close();
+      const printBtn = win.document.querySelector('.actions .btn');
+      if (printBtn) {
+        printBtn.addEventListener('click', () => win.print());
+      }
+      win.focus();
     } catch (err) {
       showToast(err.message);
     }

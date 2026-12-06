@@ -44,33 +44,38 @@ async function sendOtp(phone) {
 }
 
 async function verifyOtp({ phone, otp, name }) {
-  const record = await prisma.oTP.findFirst({
-    where: { phone },
-    orderBy: { createdAt: 'desc' },
-  });
+  // In serverless Demo Mode (in-memory across Lambda containers), allow fixed demo OTP directly
+  const isDemoBypass = env.isDemoStore && env.otp.isDemoMode && otp === env.otp.demoOtp;
 
-  if (!record) {
-    throw new AppError(401, 'No active OTP found for this phone. Please request a new OTP.', 'OTP_NOT_FOUND');
-  }
-
-  if (record.expiresAt.getTime() <= Date.now()) {
-    await prisma.oTP.deleteMany({ where: { phone } });
-    throw new AppError(401, 'OTP has expired. Please request a new OTP.', 'OTP_EXPIRED');
-  }
-
-  if (record.attempts >= env.otp.maxAttempts) {
-    await prisma.oTP.deleteMany({ where: { phone } });
-    throw new AppError(429, 'Maximum OTP verification attempts exceeded. Request a new OTP.', 'OTP_ATTEMPTS_EXCEEDED');
-  }
-
-  const isMatch = await bcrypt.compare(otp, record.codeHash);
-  if (!isMatch) {
-    await prisma.oTP.update({
-      where: { id: record.id },
-      data: { attempts: { increment: 1 } },
+  if (!isDemoBypass) {
+    const record = await prisma.oTP.findFirst({
+      where: { phone },
+      orderBy: { createdAt: 'desc' },
     });
-    logWarn('Invalid OTP verification attempt', { phone: maskPhone(phone) });
-    throw new AppError(401, 'Invalid OTP code', 'INVALID_OTP');
+
+    if (!record) {
+      throw new AppError(401, 'No active OTP found for this phone. Please request a new OTP.', 'OTP_NOT_FOUND');
+    }
+
+    if (record.expiresAt.getTime() <= Date.now()) {
+      await prisma.oTP.deleteMany({ where: { phone } });
+      throw new AppError(401, 'OTP has expired. Please request a new OTP.', 'OTP_EXPIRED');
+    }
+
+    if (record.attempts >= env.otp.maxAttempts) {
+      await prisma.oTP.deleteMany({ where: { phone } });
+      throw new AppError(429, 'Maximum OTP verification attempts exceeded. Request a new OTP.', 'OTP_ATTEMPTS_EXCEEDED');
+    }
+
+    const isMatch = await bcrypt.compare(otp, record.codeHash);
+    if (!isMatch) {
+      await prisma.oTP.update({
+        where: { id: record.id },
+        data: { attempts: { increment: 1 } },
+      });
+      logWarn('Invalid OTP verification attempt', { phone: maskPhone(phone) });
+      throw new AppError(401, 'Invalid OTP code', 'INVALID_OTP');
+    }
   }
 
   // Single-use OTP: remove after successful verification
