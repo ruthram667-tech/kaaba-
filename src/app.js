@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -92,11 +93,20 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health checks (Render / Railway / Load balancer)
+// Health checks (Render / Railway / Vercel / Load balancer)
 async function healthCheck(_req, res) {
+  if (!process.env.DATABASE_URL) {
+    return res.status(503).json({
+      status: 'degraded',
+      restaurant: RESTAURANT_INFO.name,
+      database: 'not_configured',
+      missingEnvVars: env.missingProdEnvVars,
+      timestamp: new Date().toISOString(),
+    });
+  }
   try {
     await prisma.$queryRaw`SELECT 1`;
-    res.json({
+    return res.json({
       status: 'ok',
       restaurant: RESTAURANT_INFO.name,
       timezone: RESTAURANT_INFO.timezone,
@@ -104,7 +114,7 @@ async function healthCheck(_req, res) {
       timestamp: new Date().toISOString(),
     });
   } catch {
-    res.status(503).json({
+    return res.status(503).json({
       status: 'degraded',
       database: 'disconnected',
       timestamp: new Date().toISOString(),
@@ -117,10 +127,35 @@ app.get('/api/health', healthCheck);
 
 // Swagger UI & OpenAPI JSON
 app.get('/api/docs.json', (_req, res) => res.json(openapiSpec));
-app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, { explorer: true }));
+const swaggerOptions = env.isVercel
+  ? {
+      explorer: true,
+      customCssUrl: 'https://unpkg.com/swagger-ui-dist@5/swagger-ui.css',
+      customJs: [
+        'https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js',
+        'https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js',
+      ],
+    }
+  : { explorer: true };
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapiSpec, swaggerOptions));
+
+// Graceful fallback for Socket.IO client script on serverless platforms (e.g. Vercel)
+if (env.isVercel) {
+  app.get('/socket.io/socket.io.js', (_req, res) => {
+    res.type('application/javascript').send('/* Socket.IO disabled in serverless mode */');
+  });
+}
 
 // Static Admin Panel
-app.use('/admin', express.static(path.join(__dirname, '..', 'public', 'admin')));
+const candidateAdminDirs = [
+  path.resolve(__dirname, '..', 'public', 'admin'),
+  path.join(process.cwd(), 'public', 'admin'),
+];
+const adminStaticDir = candidateAdminDirs.find((dir) => fs.existsSync(dir)) || candidateAdminDirs[0];
+app.get('/admin', (_req, res) => {
+  res.sendFile(path.join(adminStaticDir, 'index.html'));
+});
+app.use('/admin', express.static(adminStaticDir));
 app.get('/', (_req, res) => {
   res.json({
     name: RESTAURANT_INFO.name,

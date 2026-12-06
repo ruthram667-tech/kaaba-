@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 const { env } = require('../config/env');
@@ -102,6 +102,10 @@ async function verifyOtp({ phone, otp, name }) {
       },
       select: { id: true, name: true, phone: true, createdAt: true },
     });
+  }
+
+  if (!env.jwtSecret) {
+    throw new AppError(503, 'Server JWT_SECRET is not configured', 'SERVER_MISCONFIGURED');
   }
 
   const token = jwt.sign(

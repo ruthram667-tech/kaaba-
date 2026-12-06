@@ -11,6 +11,9 @@ function extractBearerToken(req) {
 
 async function authenticateCustomer(req, _res, next) {
   try {
+    if (!env.jwtSecret) {
+      return next(new AppError(503, 'Server JWT_SECRET is not configured', 'SERVER_MISCONFIGURED'));
+    }
     const token = extractBearerToken(req);
     if (!token) {
       return next(new AppError(401, 'Authentication required', 'UNAUTHORIZED'));
@@ -45,6 +48,9 @@ async function authenticateCustomer(req, _res, next) {
 
 async function authenticateAdmin(req, _res, next) {
   try {
+    if (!env.jwtAdminSecret) {
+      return next(new AppError(503, 'Server JWT_ADMIN_SECRET is not configured', 'SERVER_MISCONFIGURED'));
+    }
     const token = extractBearerToken(req);
     if (!token) {
       return next(new AppError(401, 'Admin authentication required', 'UNAUTHORIZED'));

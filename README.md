@@ -264,3 +264,21 @@ if (result.razorpay) {
    - **Secret:** match `RAZORPAY_WEBHOOK_SECRET`
    - **Events:** `payment.captured`, `order.paid`, `payment.failed`, `refund.processed`
 8. Access your Admin Panel at `https://your-render-app.onrender.com/admin`!
+
+---
+
+## Deploying to Vercel (Serverless)
+
+If deploying to Vercel (e.g. `*.vercel.app`):
+1. The repository includes [`vercel.json`](vercel.json) and [`api/index.js`](api/index.js), plus `"postinstall": "prisma generate"` and `"rhel-openssl-3.0.x"` in `prisma/schema.prisma`.
+2. Add **Environment Variables** in **Vercel Project Settings -> Environment Variables**:
+   - `DATABASE_URL` (use Supabase **Transaction pooler** URI with `?pgbouncer=true&connection_limit=1` or Neon pooled URI)
+   - `JWT_SECRET` and `JWT_ADMIN_SECRET`
+   - `CORS_ORIGINS` (your website domain and `https://your-project.vercel.app`)
+   - Razorpay, Twilio/MSG91, and Cloudinary keys as needed.
+3. Run database migrations & seed once from your local terminal against that `DATABASE_URL`:
+   ```bash
+   npx prisma migrate deploy
+   npm run prisma:seed
+   ```
+4. **Note on Socket.IO vs Serverless:** Vercel Serverless Functions do not maintain long-lived WebSocket connections; the Admin Panel automatically switches to 10-second polling with buzzer alerts on Vercel, while Render/Railway/Docker uses instant Socket.IO push.

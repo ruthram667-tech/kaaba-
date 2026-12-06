@@ -1,4 +1,4 @@
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 const { env } = require('../config/env');
@@ -17,6 +17,10 @@ async function loginAdmin({ phone, password }) {
   if (!valid) {
     logWarn('Admin login failed: wrong password', { phone: maskPhone(phone) });
     throw new AppError(401, 'Invalid phone number or password', 'INVALID_CREDENTIALS');
+  }
+
+  if (!env.jwtAdminSecret) {
+    throw new AppError(503, 'Server JWT_ADMIN_SECRET is not configured', 'SERVER_MISCONFIGURED');
   }
 
   const token = jwt.sign(

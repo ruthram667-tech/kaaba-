@@ -4,12 +4,18 @@ dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
 
-if (isProduction) {
-  const required = ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET'];
-  const missing = required.filter((key) => !process.env[key]);
-  if (missing.length > 0) {
-    throw new Error(`Missing required environment variables in production: ${missing.join(', ')}`);
-  }
+const missingProdEnvVars = isProduction
+  ? ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET'].filter((key) => !process.env[key])
+  : [];
+
+if (missingProdEnvVars.length > 0) {
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      ts: new Date().toISOString(),
+      message: `Missing required environment variables in production: ${missingProdEnvVars.join(', ')}`,
+    })
+  );
 }
 
 const RESTAURANT_INFO = {
@@ -26,14 +32,17 @@ const RESTAURANT_INFO = {
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction,
+  isVercel: Boolean(process.env.VERCEL),
+  missingProdEnvVars,
   port: Number(process.env.PORT || 5000),
   trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : 1,
   corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:3000,http://localhost:5173')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  jwtSecret: process.env.JWT_SECRET || 'dev-customer-jwt-secret-change-in-prod',
-  jwtAdminSecret: process.env.JWT_ADMIN_SECRET || 'dev-admin-jwt-secret-change-in-prod',
+  jwtSecret: process.env.JWT_SECRET || (isProduction ? '' : 'dev-customer-jwt-secret-change-in-prod'),
+  jwtAdminSecret:
+    process.env.JWT_ADMIN_SECRET || (isProduction ? '' : 'dev-admin-jwt-secret-change-in-prod'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   jwtAdminExpiresIn: process.env.JWT_ADMIN_EXPIRES_IN || '12h',
   enforceOperatingHours: process.env.ENFORCE_OPERATING_HOURS !== 'false',

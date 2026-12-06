@@ -186,18 +186,42 @@
     els.loginView.classList.remove('hidden');
   }
 
+  function setPollingMode(intervalMs) {
+    if (state.pollTimer) clearInterval(state.pollTimer);
+    state.pollTimer = setInterval(() => loadOrders().catch(() => {}), intervalMs);
+  }
+
   function connectSocket() {
-    if (typeof io !== 'function' || !state.token) return;
+    if (typeof io !== 'function' || !state.token) {
+      els.socketBadge.textContent = 'Live (10s Poll)';
+      els.socketBadge.className = 'badge badge-gold';
+      setPollingMode(10000);
+      return;
+    }
     if (state.socket) state.socket.disconnect();
 
+    let connectErrors = 0;
     state.socket = io({ auth: { token: state.token } });
     state.socket.on('connect', () => {
+      connectErrors = 0;
       els.socketBadge.textContent = 'Live Connected';
       els.socketBadge.className = 'badge badge-success';
+      setPollingMode(30000);
+    });
+    state.socket.on('connect_error', () => {
+      connectErrors += 1;
+      if (connectErrors >= 2) {
+        state.socket.disconnect();
+        els.socketBadge.textContent = 'Live (10s Poll)';
+        els.socketBadge.className = 'badge badge-gold';
+        setPollingMode(10000);
+      }
     });
     state.socket.on('disconnect', () => {
-      els.socketBadge.textContent = 'Reconnecting...';
-      els.socketBadge.className = 'badge badge-warning';
+      if (connectErrors < 2) {
+        els.socketBadge.textContent = 'Reconnecting...';
+        els.socketBadge.className = 'badge badge-warning';
+      }
     });
     state.socket.on('order:new', (order) => {
       if (!state.knownOrderIds.has(order.id)) {
@@ -654,10 +678,8 @@
       els.reportDate.value = today;
 
       await Promise.all([loadSettings(), loadOrders(), loadMenu(), loadZones(), loadCoupons(), loadDailyReport()]);
+      setPollingMode(30000);
       connectSocket();
-
-      if (state.pollTimer) clearInterval(state.pollTimer);
-      state.pollTimer = setInterval(() => loadOrders().catch(() => {}), 30000);
     } catch {
       logout();
     }
