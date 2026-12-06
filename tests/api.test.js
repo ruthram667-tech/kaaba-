@@ -34,7 +34,11 @@ test('GET /api/docs/, /api/docs.json, /admin, and 404 JSON handler work cleanly'
 
   const siteHtmlRes = await request(app).get('/').set('Accept', 'text/html');
   assert.equal(siteHtmlRes.status, 200);
-  assert.match(siteHtmlRes.text, /Order Food/);
+  assert.match(siteHtmlRes.text, /Batlagundu/);
+  assert.match(siteHtmlRes.text, /hero-feast\.jpg/);
+
+  const siteHeroImgRes = await request(app).get('/site/hero-feast.jpg');
+  assert.equal(siteHeroImgRes.status, 200);
 
   const siteJsRes = await request(app).get('/site/app.js');
   assert.equal(siteJsRes.status, 200);

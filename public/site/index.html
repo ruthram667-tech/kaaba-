@@ -1,72 +1,194 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KaaBa Family Restaurant, Batlagundu | Order Food Online</title>
-<meta name="description" content="Order biryani, parotta, meals and more from KaaBa Family Restaurant, Batlagundu. Door delivery, pickup and bulk orders.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍛</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site/style.css">
-</head><body>
-<div class="kolam"></div>
-<header class="top">
-  <a class="brand" href="/">KaaBa <small>Family Restaurant</small></a>
-  <nav><a href="#story">Our story</a><a href="#menu">Menu</a><a href="#contact">Contact</a><a href="/admin">Staff</a></nav>
-  <div class="acts"><button id="userBtn" class="ghost">Login</button><button id="cartBtn" class="btn">Cart <b id="cartCount">0</b></button></div>
-</header>
-<div id="closed" class="closed" hidden></div>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KaaBa Family Restaurant, Batlagundu | Order Food Online</title>
+  <meta name="description" content="Order authentic biryani, parotta, meals and starters from KaaBa Family Restaurant, Batlagundu. Dine-in, door delivery, pickup and bulk orders.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍛</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/site/style.css">
+</head>
+<body id="top">
+  <div id="closed" class="closed" hidden></div>
 
-<section class="hero">
-  <p class="welcome">Welcome to KaaBa</p>
-  <h1>Order Food</h1>
-  <span class="venue">Family restaurant · Batlagundu</span>
-  <a class="btn" href="#menu">View menu</a>
-  <div class="open-line" id="openLine"></div>
-</section>
+  <header class="top">
+    <a class="brand" href="#top" aria-label="KaaBa Family Restaurant Home">
+      <svg class="brand-mark" viewBox="0 0 44 36" fill="none" aria-hidden="true">
+        <path d="M8 22c0-7.5 6.2-13.5 14-13.5S36 14.5 36 22" stroke="#e76b5c" stroke-width="2" stroke-linecap="round"/>
+        <path d="M5 22h34c-1.5 5.2-6.8 8.5-17 8.5S6.5 27.2 5 22Z" stroke="#221916" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M22 4.5v3M16.5 5.5l1 2.4M27.5 5.5l-1 2.4" stroke="#e76b5c" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <span>KaaBa</span>
+    </a>
 
-<div class="feats">
-  <div class="feat"><i>🪔</i><h3>Family atmosphere</h3><p>A warm place to sit down and eat together.</p></div>
-  <div class="feat"><i>🍛</i><h3>Fresh, hot food</h3><p>Cooked to order and packed hot for your door.</p></div>
-  <div class="feat"><i>🛵</i><h3>Door delivery</h3><p>Home delivery, pickup and bulk orders for functions.</p></div>
-</div>
+    <nav aria-label="Primary">
+      <a href="#top">Home</a>
+      <a href="#services">Services</a>
+      <a href="#story">About</a>
+      <a href="#menu">Menu</a>
+      <a href="#contact">Contact</a>
+      <a href="/admin">Staff</a>
+    </nav>
 
-<section id="story" class="wrap">
-  <div class="t"><h2>Discover our story</h2></div>
-  <div class="story">
-    <div>
-      <p>KaaBa Family Restaurant serves Batlagundu on Dindigul Main Road with traditional flavours made for families. Dine in, take away, or have it brought to your home. For functions and large gatherings, call us for bulk orders.</p>
-      <div class="stats"><div><b id="stOpen">12:00</b>opens daily</div><div><b id="stClose">23:00</b>closes daily</div><div><b id="stItems">0</b>dishes</div></div>
+    <div class="acts">
+      <button id="userBtn" class="ghost" type="button">Login</button>
+      <button id="cartBtn" class="btn btn-pill" type="button">Cart <b id="cartCount">0</b></button>
     </div>
-    <div class="plates" aria-hidden="true"><div>🍗</div><div>🍚</div><div>🥘</div></div>
-  </div>
-</section>
+  </header>
 
-<section id="menu" class="wrap">
-  <div class="t"><h2>Our menu</h2></div>
-  <div class="tools">
-    <input id="search" type="search" placeholder="Search dishes" aria-label="Search dishes">
-    <label class="vegtog"><input type="checkbox" id="vegOnly"> Veg only</label>
-  </div>
-  <div id="tabs" class="tabs"></div>
-  <div id="menuBox" class="menu"><p class="muted">Loading menu…</p></div>
-</section>
+  <section class="hero">
+    <div class="hero-diagonal" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1>
+          Batlagundu<br>
+          family <span class="script">feast</span><br>
+          delivered
+        </h1>
+        <p class="hero-sub">
+          Homestyle Tamil dining &amp; wood-fired dum biryani — crafted fresh at KaaBa Family Restaurant, Batlagundu.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-pill" href="#menu">Order Now</a>
+          <a class="btn-arrow" href="#menu" aria-label="Explore Menu">↗</a>
+        </div>
+        <div class="open-line" id="openLine">Open daily 12:00 to 23:00 IST</div>
+      </div>
 
-<section id="contact" class="wrap">
-  <div class="t"><h2>Find us</h2></div>
-  <div class="contact">
-    <div><h3>Address</h3><p>Opposite Jio Smart Point, Dindigul Main Road, Kanavaipatti, Batlagundu, Tamil Nadu 624202</p></div>
-    <div><h3>Delivery and bulk orders</h3><p><a href="tel:+919025811793">+91 90258 11793</a><br><a href="tel:+916381001987">+91 63810 01987</a></p></div>
-    <div><h3>Open daily</h3><p>12:00 PM to 11:00 PM</p><p><a href="https://www.instagram.com/kaaba_familyrestaurant/" rel="noopener">@kaaba_familyrestaurant</a></p></div>
-  </div>
-</section>
-<div class="kolam"></div>
-<footer>© KaaBa Family Restaurant, Batlagundu</footer>
+      <div class="hero-visual">
+        <img
+          class="hero-img"
+          src="/site/hero-feast.jpg"
+          alt="Steaming South Indian Chicken Dum Biryani and crispy Chicken 65 on a wooden board"
+        />
+      </div>
+    </div>
 
-<div id="scrim" class="scrim" hidden></div>
-<aside id="drawer" class="drawer" aria-label="Your order" hidden>
-  <div class="dh"><h3 id="dTitle">Your order</h3><button class="ghost" id="dClose" aria-label="Close">✕</button></div>
-  <div id="dBody"></div>
-</aside>
-<div id="toast" class="toast" role="status"></div>
-<script src="/site/app.js"></script>
-</body></html>
+    <svg class="float-onion" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <ellipse cx="32" cy="32" rx="22" ry="17" transform="rotate(-18 32 32)" stroke="#7f2b56" stroke-width="5.5"/>
+      <ellipse cx="32" cy="32" rx="14" ry="10.5" transform="rotate(-18 32 32)" stroke="#c77aa0" stroke-width="2.2"/>
+    </svg>
+  </section>
+
+  <section id="services" class="services-band">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">OUR SERVICE</span>
+        <h2>What <span class="script">we</span> provide</h2>
+      </div>
+
+      <div class="feats">
+        <article class="feat">
+          <div class="feat-ico">🪔</div>
+          <h3>Family Dine-In</h3>
+          <p>A warm, comfortable dining hall on Dindigul Main Road made for family meals.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-ico">🛵</div>
+          <h3>Doorstep Delivery</h3>
+          <p>Freshly packed biryani, parotta, and gravies delivered piping hot across Batlagundu.</p>
+        </article>
+        <article class="feat">
+          <div class="feat-ico">🍛</div>
+          <h3>Bulk &amp; Function Orders</h3>
+          <p>Authentic bucket biryani and feast spreads prepared for family events and gatherings.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="story" class="story-band">
+    <div class="wrap story-grid">
+      <div>
+        <span class="eyebrow left">OUR HERITAGE</span>
+        <h2>Discover <span class="script">our</span> story</h2>
+        <p class="story-text">
+          KaaBa Family Restaurant brings traditional Batlagundu and Chettinad recipes together — slow-cooked seeraga samba dum biryani, flaky Madurai bun parotta, and crisp seafood fried to order. Dine in with family, pick up parcel on the go, or order online in seconds.
+        </p>
+        <div class="stats">
+          <div><b id="stOpen">12:00</b><span>opens daily</span></div>
+          <div><b id="stClose">23:00</b><span>closes daily</span></div>
+          <div><b id="stItems">0</b><span>fresh dishes</span></div>
+        </div>
+      </div>
+
+      <div class="story-card">
+        <div class="story-badge">Batlagundu · Tamil Nadu</div>
+        <h3>Opposite Jio Smart Point</h3>
+        <p>Dindigul Main Road, Kanavaipatti, Batlagundu 624202</p>
+        <div class="story-phones">
+          <a href="tel:+919025811793">+91 90258 11793</a>
+          <a href="tel:+916381001987">+91 63810 01987</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="menu" class="menu-band">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">FRESHLY PREPARED</span>
+        <h2>Explore <span class="script">our</span> menu</h2>
+      </div>
+
+      <div class="tools">
+        <input id="search" type="search" placeholder="Search biryani, parotta, starters..." aria-label="Search dishes">
+        <label class="vegtog"><input type="checkbox" id="vegOnly"> Veg only</label>
+      </div>
+
+      <div id="tabs" class="tabs"></div>
+      <div id="menuBox" class="menu"><p class="muted">Loading menu…</p></div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact-band">
+    <div class="wrap">
+      <div class="section-head">
+        <span class="eyebrow">VISIT OR CALL</span>
+        <h2>Find <span class="script">us</span> here</h2>
+      </div>
+
+      <div class="contact">
+        <div>
+          <h3>Address</h3>
+          <p>Opposite Jio Smart Point, Dindigul Main Road, Kanavaipatti, Batlagundu, Tamil Nadu 624202</p>
+        </div>
+        <div>
+          <h3>Delivery &amp; Bulk Orders</h3>
+          <p><a href="tel:+919025811793">+91 90258 11793</a><br><a href="tel:+916381001987">+91 63810 01987</a></p>
+        </div>
+        <div>
+          <h3>Open Daily</h3>
+          <p>12:00 PM to 11:00 PM (IST)</p>
+          <p><a href="https://www.instagram.com/kaaba_familyrestaurant/" rel="noopener">@kaaba_familyrestaurant</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="foot-inner">
+      <span>© KaaBa Family Restaurant, Batlagundu</span>
+      <div class="foot-links">
+        <a href="#menu">Order Online</a>
+        <a href="/admin">Staff Console</a>
+        <a href="/api/docs/">API Docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="Your order" hidden>
+    <div class="dh">
+      <h3 id="dTitle">Your order</h3>
+      <button class="ghost" id="dClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div id="dBody"></div>
+  </aside>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/site/app.js"></script>
+</body>
+</html>
