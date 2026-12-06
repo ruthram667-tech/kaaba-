@@ -5,15 +5,25 @@ dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
 const isVercel = Boolean(process.env.VERCEL);
+const requireDatabase = process.env.REQUIRE_DATABASE === 'true';
+const hasDatabase = Boolean(process.env.DATABASE_URL);
+const isDemoStore = !hasDatabase && !requireDatabase;
 
 // Check required environment variables without crashing startup
 const REQUIRED_ENV_VARS = ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET'];
 const missingEnv = REQUIRED_ENV_VARS.filter((key) => !process.env[key]);
 
-if (missingEnv.length > 0 && process.env.NODE_ENV !== 'test') {
-  logWarn('Missing environment variables; dependent routes will return 503 until configured', {
-    missingEnv,
-  });
+if (process.env.NODE_ENV !== 'test') {
+  if (isDemoStore) {
+    logWarn(
+      'Running in built-in DEMO mode (in-memory seeded data, no Supabase/PostgreSQL needed). Set DATABASE_URL later for persistent storage.',
+      { missingEnv }
+    );
+  } else if (missingEnv.length > 0) {
+    logWarn('Missing environment variables; dependent routes will return 503 until configured', {
+      missingEnv,
+    });
+  }
 }
 
 // Optional services: warn once and disable gracefully when keys are missing
@@ -31,7 +41,7 @@ if (process.env.NODE_ENV !== 'test') {
     logWarn('Razorpay keys missing; ONLINE payments are disabled');
   }
   if (!hasTwilio && !hasMsg91) {
-    logWarn('SMS/WhatsApp keys missing; OTPs run in mock mode and order notifications are disabled');
+    logWarn('SMS/WhatsApp keys missing; OTPs use demo code 123456 and order notifications are disabled');
   }
   if (!hasCloudinary) {
     logWarn('Cloudinary keys missing; dish image upload is disabled');
@@ -61,8 +71,10 @@ const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction,
   isVercel,
+  requireDatabase,
+  isDemoStore,
   missingEnv,
-  hasDatabase: Boolean(process.env.DATABASE_URL),
+  hasDatabase,
   enableSockets: process.env.ENABLE_SOCKETS === 'true' && !isVercel,
   port: Number(process.env.PORT || 5000),
   trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : 1,
@@ -70,9 +82,14 @@ const env = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  jwtSecret: process.env.JWT_SECRET || (isProduction ? '' : 'dev-customer-jwt-secret-change-in-prod'),
+  // In zero-config demo mode (no DB), allow built-in demo signing keys so /admin & OTP work immediately;
+  // when a real DB is configured in production, require explicit JWT_SECRET & JWT_ADMIN_SECRET.
+  jwtSecret:
+    process.env.JWT_SECRET ||
+    (!isProduction || isDemoStore ? 'kaaba-demo-customer-jwt-secret-change-for-prod' : ''),
   jwtAdminSecret:
-    process.env.JWT_ADMIN_SECRET || (isProduction ? '' : 'dev-admin-jwt-secret-change-in-prod'),
+    process.env.JWT_ADMIN_SECRET ||
+    (!isProduction || isDemoStore ? 'kaaba-demo-admin-jwt-secret-change-for-prod' : ''),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   jwtAdminExpiresIn: process.env.JWT_ADMIN_EXPIRES_IN || '12h',
   enforceOperatingHours: process.env.ENFORCE_OPERATING_HOURS === 'true',

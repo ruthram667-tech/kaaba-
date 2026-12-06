@@ -394,35 +394,96 @@ test('POST /api/orders creates COD order using DB prices, PATCH status enforces 
   }
 });
 
-test('Vercel entrypoint api/index.js starts in production with NO env vars and returns clean 503 for DB routes', () => {
+test('Vercel entrypoint api/index.js runs full end-to-end demo in production with ZERO env vars (no Supabase needed)', async () => {
   const script = `
     const assert = require('node:assert/strict');
     const request = require('supertest');
     const app = require('./api/index');
     (async () => {
+      // 1. Root & Health
       const rootRes = await request(app).get('/');
       assert.equal(rootRes.status, 200);
       assert.equal(rootRes.body.name, 'KaaBa Family Restaurant');
 
       const healthRes = await request(app).get('/api/health');
       assert.equal(healthRes.status, 200);
-      assert.equal(healthRes.body.status, 'degraded');
-      assert.equal(healthRes.body.database, 'not configured');
-      assert.ok(typeof healthRes.body.time === 'string');
-      assert.deepEqual(healthRes.body.missingEnv, ['DATABASE_URL', 'JWT_SECRET', 'JWT_ADMIN_SECRET']);
+      assert.equal(healthRes.body.status, 'ok');
+      assert.equal(healthRes.body.mode, 'demo');
 
+      // 2. Menu & Delivery Zones & Docs & Admin HTML
       const menuRes = await request(app).get('/api/menu');
-      assert.equal(menuRes.status, 503);
-      assert.equal(menuRes.body.error, 'Database not configured');
+      assert.equal(menuRes.status, 200);
+      assert.equal(menuRes.body.categories.length, 5);
+      const firstDish = menuRes.body.categories[0].items[0];
+      assert.ok(firstDish.id);
 
-      const adminRes = await request(app).get('/admin');
-      assert.equal(adminRes.status, 200);
+      const zonesRes = await request(app).get('/api/delivery-zones');
+      assert.equal(zonesRes.status, 200);
+      assert.equal(zonesRes.body.deliveryZones.length, 3);
+
+      const adminPageRes = await request(app).get('/admin');
+      assert.equal(adminPageRes.status, 200);
 
       const docsRes = await request(app).get('/api/docs/');
       assert.equal(docsRes.status, 200);
 
-      const sioRes = await request(app).get('/socket.io/socket.io.js');
-      assert.equal(sioRes.status, 200);
+      // 3. Customer OTP login (demoOtp 123456) -> Address -> COD Order
+      const otpRes = await request(app).post('/api/auth/send-otp').send({ phone: '+919876500001' });
+      assert.equal(otpRes.status, 200);
+      assert.equal(otpRes.body.demoOtp, '123456');
+
+      const verifyRes = await request(app).post('/api/auth/verify-otp').send({
+        phone: '+919876500001',
+        otp: '123456',
+        name: 'Client Tester'
+      });
+      assert.equal(verifyRes.status, 200);
+      const customerToken = verifyRes.body.token;
+      assert.ok(customerToken);
+
+      const addrRes = await request(app)
+        .post('/api/addresses')
+        .set('Authorization', 'Bearer ' + customerToken)
+        .send({ line1: '10 Main Road', area: 'Batlagundu Town', pincode: '624202' });
+      assert.equal(addrRes.status, 201);
+
+      const orderRes = await request(app)
+        .post('/api/orders')
+        .set('Authorization', 'Bearer ' + customerToken)
+        .send({
+          orderType: 'DELIVERY',
+          paymentMethod: 'COD',
+          addressId: addrRes.body.address.id,
+          items: [{ menuItemId: firstDish.id, qty: 2 }]
+        });
+      assert.equal(orderRes.status, 201);
+      assert.match(orderRes.body.order.orderNumber, /^KB-\\d{8}-003$/);
+
+      // 4. Admin Login -> List Orders -> Accept Order -> Print Bill
+      const adminLoginRes = await request(app)
+        .post('/api/admin/login')
+        .send({ phone: '+919025811793', password: 'KaabaOwner@2026' });
+      assert.equal(adminLoginRes.status, 200);
+      const adminToken = adminLoginRes.body.token;
+
+      const adminOrdersRes = await request(app)
+        .get('/api/admin/orders?status=NEW')
+        .set('Authorization', 'Bearer ' + adminToken);
+      assert.equal(adminOrdersRes.status, 200);
+      assert.ok(adminOrdersRes.body.orders.length >= 2);
+
+      const acceptRes = await request(app)
+        .patch('/api/admin/orders/' + orderRes.body.order.id + '/status')
+        .set('Authorization', 'Bearer ' + adminToken)
+        .send({ status: 'ACCEPTED' });
+      assert.equal(acceptRes.status, 200);
+      assert.equal(acceptRes.body.order.status, 'ACCEPTED');
+
+      const billRes = await request(app)
+        .get('/api/admin/orders/' + orderRes.body.order.id + '/bill')
+        .set('Authorization', 'Bearer ' + adminToken);
+      assert.equal(billRes.status, 200);
+      assert.match(billRes.text, /KaaBa Family Restaurant/);
     })().catch((e) => { console.error(e); process.exit(1); });
   `;
 
@@ -431,6 +492,33 @@ test('Vercel entrypoint api/index.js starts in production with NO env vars and r
       PATH: process.env.PATH,
       NODE_ENV: 'production',
       VERCEL: '1',
+    },
+    stdio: 'pipe',
+  });
+});
+
+test('REQUIRE_DATABASE=true without DATABASE_URL returns clean 503', () => {
+  const script = `
+    const assert = require('node:assert/strict');
+    const request = require('supertest');
+    const app = require('./api/index');
+    (async () => {
+      const healthRes = await request(app).get('/api/health');
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.body.database, 'not configured');
+
+      const menuRes = await request(app).get('/api/menu');
+      assert.equal(menuRes.status, 503);
+      assert.equal(menuRes.body.error, 'Database not configured');
+    })().catch((e) => { console.error(e); process.exit(1); });
+  `;
+
+  execFileSync(process.execPath, ['-e', script], {
+    env: {
+      PATH: process.env.PATH,
+      NODE_ENV: 'production',
+      VERCEL: '1',
+      REQUIRE_DATABASE: 'true',
     },
     stdio: 'pipe',
   });

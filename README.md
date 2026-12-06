@@ -20,7 +20,18 @@ Single-restaurant food delivery, pickup, and bulk order backend for **KaaBa Fami
 
 ---
 
-## Run Locally
+## Run Locally (Zero Setup Demo or PostgreSQL)
+
+### Option 1: Instant Demo Mode (No Database Required)
+
+```bash
+npm install
+npm run dev
+```
+
+Without `DATABASE_URL`, the server automatically starts in **built-in Demo Mode** pre-loaded with 5 categories, 12 dishes, 3 delivery zones, coupon `KAABA10`, sample orders, fixed demo OTP (`123456`), and Admin Panel access (`+919025811793` / `KaabaOwner@2026`).
+
+### Option 2: With Persistent PostgreSQL (Neon / Supabase)
 
 ```bash
 npm install
@@ -41,6 +52,11 @@ Open:
 ---
 
 ## Deploy to Vercel step by step
+
+### Quick Client Demo (No Supabase / No Env Vars Needed)
+Push the repository to Vercel — with no `DATABASE_URL` set, `api/index.js` automatically runs in **in-memory Demo Mode** so `/api/health`, `/api/menu`, `/api/auth/send-otp` (`123456`), `POST /api/orders` (COD), `/api/docs`, and `/admin` work immediately.
+
+### Full Persistent Production (When Ready for Live Orders)
 
 1. **Create a PostgreSQL database (Neon or Supabase):**
    - **Neon:** Create a project and copy both the **Pooled connection string** (`DATABASE_URL`) and **Direct connection string** (`DIRECT_URL`).

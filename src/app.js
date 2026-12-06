@@ -58,6 +58,9 @@ app.use(
       if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
         return callback(null, true);
       }
+      if (env.isDemoStore && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
+        return callback(null, true);
+      }
       return callback(new Error(`Origin ${origin} is not allowed by CORS`));
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -102,10 +105,19 @@ async function healthCheck(_req, res) {
   );
 
   if (!process.env.DATABASE_URL) {
+    if (process.env.REQUIRE_DATABASE === 'true') {
+      return res.status(200).json({
+        status: 'degraded',
+        time,
+        database: 'not configured',
+        missingEnv,
+      });
+    }
     return res.status(200).json({
-      status: 'degraded',
+      status: 'ok',
+      mode: 'demo',
       time,
-      database: 'not configured',
+      database: 'in-memory demo (no external DB needed)',
       missingEnv,
     });
   }
@@ -114,6 +126,7 @@ async function healthCheck(_req, res) {
     await prisma.$queryRaw`SELECT 1`;
     return res.status(200).json({
       status: missingEnv.length === 0 ? 'ok' : 'degraded',
+      mode: 'postgres',
       time,
       database: 'connected',
       missingEnv,
@@ -122,6 +135,7 @@ async function healthCheck(_req, res) {
     logError('Health check DB query failed', err);
     return res.status(200).json({
       status: 'degraded',
+      mode: 'postgres',
       time,
       database: 'error',
       missingEnv,
